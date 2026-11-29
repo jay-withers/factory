@@ -268,7 +268,7 @@ fix to close it at once. The digest lists it while open
 (`delivery.build_failed`), above `renovate.blocked_prs`, whose cause it
 usually is. Outside a pull request the `changes` path filter is skipped and
 the build always runs; pull requests behave as before. dev-containers has its
-own `cd-patch-check` instead.
+own `schedule-patch-check` instead.
 
 **Stuck Renovate PRs are named.** A Renovate PR that can't merge (a required
 check failing, or a conflict) for 5 days appears in the digest as
@@ -280,6 +280,15 @@ freezing CVE fixes.
 
 repo-agent reads these issues through its GitHub App's **Issues: read**
 permission; without it the delivery checks stay silent.
+
+**A hung job fails, and still tells you.** Every job in the shared workflows
+has a `timeout-minutes` (workflows v1.40.0+), and callers set one on every
+job that runs its own steps (repo-standard.md). The steps that open an issue
+(the deploy, an image build, Terraform plan and apply) have a step limit
+inside the job's, so a hang fails the step rather than cancelling the job, and
+the `deploy-failed`, `build-failed` or Terraform issue still opens. A
+Terraform apply gets 90 minutes; if one is ever killed, the state stays
+locked until `manual-terraform-unlock` releases it.
 
 ## Security scanning
 
@@ -568,7 +577,7 @@ still issues readable OIDC subjects, not the immutable form.
   so they pick up OS fixes through Renovate's digest bumps of those images.
   observability's .NET image is the same with dev-containers' `dotnet-app`
   and `dotnet-app-builder` (Ubuntu, `apt-get upgrade` behind `REBUILD`), and
-  dev-containers' `cd-patch-check` scans `dotnet-app:latest` as well as
+  dev-containers' `schedule-patch-check` scans `dotnet-app:latest` as well as
   `python-app:latest`, so a fixable Ubuntu finding dispatches an early
   rebuild. Renovate moves the `dotnet-app` pair together, at any time of the
   week, like the Python pair.
