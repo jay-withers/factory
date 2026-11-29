@@ -1,26 +1,44 @@
 # The standard repo shape
 
 What every `jay-withers` repo looks like, read off the estate as it is
-(2026-10-31). Use it to build a new repo, to check an old one, and to tell
+(2026-11-29). Use it to build a new repo, to check an old one, and to tell
 a deliberate exception from drift. Each repo's own CLAUDE.md wins where it
 says otherwise. Where a row below lists exceptions, those are the only ones
 known.
+
+`make standard-check` (`scripts/standard-check.py`) checks the file-level
+rules here against every clone, and the session sync reports a count as
+`standard check:`. Its `EXCEPTIONS` and `SKIP` mirror the exceptions this doc
+names: change one, change the other.
 
 ## Every repo
 
 | Path | What | Notes |
 | --- | --- | --- |
 | `README.md` | Why, how to run, first-time setup | The person-facing half |
-| `CLAUDE.md` | Traps and decisions not to undo | Not a copy of the README. Declined changes go under `## Decisions not to re-litigate`, so the next review doesn't propose them again |
+| `CLAUDE.md` | Traps and decisions not to undo | Not a copy of the README. Declined changes go under exactly `## Decisions not to re-litigate` (one heading, so it greps), so the next review doesn't propose them again |
 | `LICENSE` | | |
 | `Makefile` | `make` with no target prints help | `help`, `install`, `lint` at minimum |
-| `.pre-commit-config.yaml` | Hooks pinned by SHA, tag as a comment | Base hooks, gitleaks, actionlint, shellcheck, commitlint |
-| `commitlint.config.js` | Conventional Commits | `no-commit-to-branch` blocks commits to `main` |
+| `.pre-commit-config.yaml` | Hooks pinned by SHA, tag as a comment | Base hooks (below), gitleaks, actionlint, shellcheck, commitlint, `no-commit-to-branch` (blocks commits to `main`) |
+| `commitlint.config.js` | Conventional Commits | template-repo-base's file, unchanged. An ES module (`export default`) where `package.json` says `"type": "module"` (security-testing) |
 | `renovate.json` | Extends `github>jay-withers/renovate` | Never the old `template-renovate` name |
-| `mise.toml` | Every developer and CI tool, by exact version | Replaced `.devcontainer/` and `.terraform-version`; set a machine up with toolchain |
+| `mise.toml` | Every developer and CI tool, by exact version | Replaced `.devcontainer/` and `.terraform-version`; set a machine up with toolchain. toolchain has none: it installs mise |
 | `mise.lock` | Each tool's download URL and checksum, per platform | CI installs `--locked` when it exists; Renovate regenerates it in mise PRs; after a hand edit of `mise.toml`, run `mise lock` |
 | `.vscode/extensions.json` | Recommended VS Code extensions | |
+| `.editorconfig`, `.gitattributes` | LF, UTF-8, final newline; binaries marked | template-repo-base's, so editors agree with the hooks before they run |
 | `.github/workflows/` | Thin callers of `jay-withers/workflows`, pinned by SHA | See below |
+
+The base hooks, from `pre-commit/pre-commit-hooks`: `trailing-whitespace`,
+`end-of-file-fixer`, `mixed-line-ending`, `check-yaml`,
+`check-merge-conflict`, `check-case-conflict`, `check-symlinks`,
+`check-added-large-files`, `forbid-new-submodules` and
+`check-shebang-scripts-are-executable`. Terraform repos add `terraform_fmt`,
+`terraform_validate`, `terraform_docs`, `check-tf-standards`, and tflint and
+checkov per environment. Image repos add hadolint.
+
+**Absent on purpose:** `SECURITY.md`, `CODEOWNERS`, dependabot (Renovate
+replaces it), PR and issue templates, and `CHANGELOG` (each release's notes
+replace it). Don't add them one repo at a time.
 
 git-demo is the deliberate exception to all of it: no CI, hooks there to fail
 on purpose.
@@ -31,13 +49,19 @@ description, topics) are never set in the repo. They live in
 
 ## Workflows
 
-The name says when it runs: `ci-` on pull requests, `cd-` after merge,
-`schedule-` on a cron, `manual-` only when someone runs it. Each one calls a workflow in `jay-withers/workflows`
-and holds only what is specific to the repo.
+The name says when it mainly runs: `ci-` on pull requests, `cd-` after merge,
+`schedule-` on a cron, `manual-` only when someone runs it. A `ci-` or `cd-`
+workflow may also run on a cron (CodeQL, container-build); one that runs
+*only* on a cron is `schedule-`. Each one calls a workflow in `jay-withers/workflows`
+and holds only what is specific to the repo. The shared workflows themselves,
+which only run when called, are named for what they do (`python.yml`), and
+workflows' own CI is `_self_*.yml`.
+dev-containers is the exception: its build, scan and prune workflows are its
+own, because the images are what the shared workflows build on.
 
 | File | Calls | Required check | Who has it |
 | --- | --- | --- | --- |
-| `ci-pre-commit.yml` | `pre-commit.yml` | `pre-commit / Pre-commit` | Every repo (named `ci-lint.yml` in github-repos, renovate, template-repo-base) |
+| `ci-pre-commit.yml` | `pre-commit.yml` | `pre-commit / Pre-commit` | Every repo (named `ci-lint.yml` in appkit, github-repos, renovate, template-repo-base) |
 | `ci-codeql.yml` | `codeql.yml` | none (blocks on new high/critical alerts) | Every repo |
 | `cd-tag.yml` | `release.yml` | | Every repo |
 | `ci-terraform.yml` | `terraform.yml` (+ `terraform-deploy.yml` plan) | `terraform / Terraform`, `terraform-plan` | Terraform repos |
@@ -57,9 +81,25 @@ Rules that hold everywhere:
 - **Credentials only in a GitHub environment** (`dev`, or a main-only
   `apply`), never as repo-level variables. The shared workflow sets
   `environment:`. The calling job passes no credentials and never gates on
-  `vars.AZURE_CLIENT_ID`.
+  `vars.AZURE_CLIENT_ID`. `secrets: inherit` is the one form allowed, where
+  the called job needs a secret of its own environment (cloudflare's
+  `CLOUDFLARE_API_TOKEN`, github-repos' `TF_GITHUB_TOKEN`): without it the
+  called job sees none. Those repos have no repository secrets, so nothing
+  else passes.
 - **Pins move through Renovate**, not by hand, unless a fix can't wait for
-  Monday.
+  Monday. Its `github-actions` group moves every `jay-withers/workflows`
+  call in a repo in one PR, so all of a repo's calls sit on **one tag**. A
+  hand bump for a new input moves them all.
+- **`permissions:` at the top of every triggered workflow** (`contents: read`,
+  or `{}`), widened per job. A shared workflow's jobs get no more than the
+  caller grants, so they set their own per job.
+- **`timeout-minutes` on every job that runs steps**, in a caller or a
+  shared workflow. A job that calls a shared workflow can't set one: the
+  shared workflow's jobs carry it.
+- **Terraform state is never planned or applied twice at once:**
+  `terraform-deploy.yml` holds a `concurrency` group per repo, directory,
+  environment and mode, never cancelling one in progress. The state lock
+  backs it up.
 
 ## Terraform repos
 
@@ -70,31 +110,54 @@ terraform/
   data.tf, locals.tf, outputs.tf (or <kind>.<topic>.tf)
   variables.required.tf    # (or variables.tf) no defaults
   variables.optional.tf
+  moved.tf, imports.tf     # refactors and adoptions, when there are any
   backends/dev.hcl         # partial azurerm backend; Entra auth
   environments/dev.tfvars  # only dev is applied
+  .terraform.lock.hcl      # committed, never gitignored
+  .tflint.hcl
   README.md                # prose above, terraform-docs block below
-.terraform-version
-scripts/check-tf-standards.sh  # shared verbatim; re-copy, never edit
+scripts/check-tf-standards.sh  # template-repo-terraform-root's, verbatim; re-copy, never edit
 ```
 
+Terraform's own version comes from `mise.toml`, like every tool.
+
 - **Layout is enforced** by `check-tf-standards.sh` in pre-commit.
-- **The lock file has hashes for** linux_amd64, linux_arm64 and darwin_arm64.
+- **The lock file is committed and has hashes for** linux_amd64, linux_arm64
+  and darwin_arm64. A root is not a reusable module: never gitignore it.
 - **terraform-docs runs with `lockfile: false`.**
+- **Versions:** `required_version = ">= 1.9"`, and providers pinned
+  `~> MAJOR.0` (`azurerm ~> 4.0`, `random ~> 3.0`), never an open `>=`.
+  The lock file holds the exact version; Renovate moves both.
+- **Every variable and output has a `description`.** A variable that can be
+  wrong in a way Terraform won't catch gets a `validation` block.
+- **Every checkov skip gives its reason** (`checkov:skip=CKV_X:why`).
+- **One `.tflint.hcl` per root.** Exclude resource types from a rule rather
+  than turning the rule off, with a comment saying why.
+- **Tags:** `local.default_tags` (`environment`, `managed-by`) merged into
+  `local.tags`, applied to everything that takes tags.
+- **A resource that is the only one of its kind is named `this`.**
+- **Make targets:** `init`, `fmt`, `validate`, `plan` (and `apply`, which only
+  a person runs).
 - **Look shared resources up by name**, never with `terraform_remote_state`.
   Read the resource group with a data source: github-repos (or the landing
   zone, for a spoke) owns it.
 - **Never grant to "whoever applies".** Grants go to explicit object IDs from
   `TF_VAR_*` variables. github-repos sets them.
 - **Roots that differ on purpose:** azure-landingzone (one directory per
-  component, backend in `backend.tf`, `terraform.tfvars`) and github-repos
+  component, backend in `backend.tf`, `terraform.tfvars`, and no
+  `check-tf-standards.sh`, whose layout it doesn't have) and github-repos
   (single `terraform.tfvars`, `environment-files: false`). Both apply from a
-  main-only `apply` environment with no PR plan.
+  main-only `apply` environment with no PR plan. gcp-landingzone is laid out
+  like azure-landingzone (a `bootstrap` component on a GCS backend) and is
+  applied by hand, so it has `ci-terraform` but no `cd-terraform` yet.
 
 ## App repos (Container Apps)
 
 `src/`, `tests/`, `pyproject.toml` + `uv.lock`, `Dockerfile` (built on
-dev-containers' `python-app` images), `.env.example`, and `make run`, `test`,
-`typecheck`, `build`, `deploy`, `deployed-tag`, `smoke`, `secrets`, `logs`, `url`.
+dev-containers' `python-app` images), `.dockerignore`, `.env.example`, and
+`make run`, `test`, `typecheck`, `build`, `deploy`, `deployed-tag`, `smoke`,
+`secrets`, `logs`, `url`. A job-only app (repo-agent, security-testing) keeps
+`url`, which says it has none, and `run` runs the job once locally.
 That is the Python shape, which most apps have. repo-agent (Go),
 security-testing (TypeScript) and observability (.NET) are the deliberate
 exceptions, below: the same Makefile targets, Terraform, workflows and
@@ -227,15 +290,38 @@ required checks, a different language inside.
 - **Create apps on `dev-containers/placeholder:latest`** with the image under
   `ignore_changes`. Set `args`, never `command`, and
   `workload_profile_name = "Consumption"`.
+- **Sizing:** `min_replicas = 0`, `max_replicas = 1`, 0.25 CPU and 0.5Gi,
+  unless the repo's CLAUDE.md says why not (security-testing's ZAP needs 1
+  CPU and 2Gi). A web app's liveness probe is `/healthz` and its readiness
+  probe `/readyz` (observability's readiness still points at `/healthz`).
+- **The image runs as a non-root `USER`**, uid 10001 unless its base image
+  forces another. A web app's image has a `HEALTHCHECK`; a job's says
+  `HEALTHCHECK NONE`, so nobody wonders whether one was forgotten.
+- **Logs use one line format**, `%(asctime)s %(levelname)-7s %(name)s
+  %(message)s` or its equivalent in the app's language, so obsview groups
+  errors the same way for every app.
+- **Image scanning and attestation come from workflows**: the Trivy gate in
+  `docker.yml`, and provenance and SBOM in `cd-publish`. Never a copy.
 - **The full checklist for a new app** is in [delivery.md](delivery.md#adding-an-app-repo-to-this-flow).
   Copy from health.
 
 ## Known drift from this standard
 
+`standard-check.py` skips git-demo, terraform-root-aks and market-agent
+whole. Fix their drift when they come back, not before.
+
 - **terraform-root-aks issues readable OIDC subjects**, not the immutable
   form. Moving needs its repo's OIDC customisation changed and new subjects
   applied in azure-landingzone's `landingzones`. Do it when the cluster comes
   back.
+- **terraform-root-aks is parked** (2026-11-19): its workflow pins are at
+  v1.31.6, and `cd-dev-power.yml` runs on a cron, so it should be
+  `schedule-`.
+- **market-agent is paused** (2026-11-24). Beyond `command`, below: its API's
+  `/healthz` doesn't report `version` (the dashboard's does), it has no
+  `run` or `url` target, its `workload_profile_name` can be null, and its
+  dashboard image builds on `node` and `nginx-unprivileged` rather than
+  dev-containers.
 - **market-agent sets `command`** and creates its workloads on a real release
   tag rather than the placeholder. It works, because the image's ENTRYPOINT is
   the same `marketagent` and `command` is under `ignore_changes`. Don't copy

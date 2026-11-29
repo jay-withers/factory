@@ -69,7 +69,10 @@ ships as a PR in the repo it belongs to, through that repo's own CI and
   proceed.** Default to proceeding: the guardrails above catch mistakes.
 - **[docs/repo-standard.md](docs/repo-standard.md) is the shape every repo
   should have.** Build new repos to it, and use it to tell a deliberate
-  exception from drift.
+  exception from drift. `scripts/standard-check.py` (`make standard-check`,
+  also in `make docs-check`) checks its file-level rules against every
+  clone; the sync hook reports the count as `standard check:`. A new rule or
+  exception in the doc goes in the script in the same PR.
 - **[docs/architecture.md](docs/architecture.md) is the estate's
   architecture as a talk-through deck**: Mermaid diagrams of how the pieces
   connect, with speaker notes. Update the slide a change makes false (a new
