@@ -76,7 +76,8 @@ make lint              # run all pre-commit hooks against every file
 make sync              # clone/fast-forward every repo, regenerate CATALOG.md
 make task REPO=x BRANCH=feat/y   # create worktrees/x--feat-y, print its path (REPO=factory for this repo)
 make verify DIR=worktrees/x--feat-y  # lint, docs check, test; pushes are blocked until this passes
-make docs-check        # broken links, paths and make targets in every clone's docs, plus the architecture deck's repo list
+make docs-check        # broken links, paths and make targets in every clone's docs, the architecture deck's repo list, and the repo standard
+make standard-check    # every clone against docs/repo-standard.md (REPOS="a b" for some)
 make test              # this repo's own tests (the scripts')
 make status            # uncommitted/unpushed work, and every open PR
 make clean-worktrees   # remove worktrees whose PR is merged or closed
@@ -95,6 +96,8 @@ make clean-worktrees   # remove worktrees whose PR is merged or closed
   proceeds.
 - [docs/repo-standard.md](docs/repo-standard.md): the shape every repo should
   have, to build new ones to and to tell a deliberate exception from drift.
+  `make standard-check` checks its file-level rules against every clone, and
+  the session sync reports the count as a `standard check:` line.
 - [docs/greenfield.md](docs/greenfield.md): the apply order for rebuilding the
   estate in a new tenant, with every tenant-bound literal.
 - [CLAUDE.md](CLAUDE.md): the rules Claude works by, including the hard rules

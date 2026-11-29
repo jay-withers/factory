@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help install login lint test docs-check sync task verify status clean-worktrees
+.PHONY: help install login lint test docs-check standard-check sync task verify status clean-worktrees
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -20,13 +20,17 @@ lint: ## Run all pre-commit hooks against every file
 test: ## Run this repo's own tests (the scripts' unit tests)
 	python3 -m unittest discover -s scripts/tests
 
-docs-check: ## Audit every clone's docs (and this repo's links and architecture deck) for broken links, paths and make targets
+docs-check: ## Audit every clone's docs and shape (and this repo's links and architecture deck): links, paths, make targets, the repo standard
 	@test -n "$(wildcard repos/*/.git)" || { echo "no clones in repos/ - run 'make sync' first"; exit 1; }
 	@status=0; \
 	scripts/docs-check.py --only links . || status=1; \
 	scripts/architecture-check.py || status=1; \
+	scripts/standard-check.py --summary || true; \
 	scripts/docs-check.py $(patsubst %/.git,%,$(wildcard repos/*/.git)) || status=1; \
 	exit $$status
+
+standard-check: ## Check every clone against docs/repo-standard.md (REPOS="a b" for some)
+	@scripts/standard-check.py $(REPOS)
 
 sync: ## Clone every repo into repos/, fast-forward clean ones, regenerate CATALOG.md
 	scripts/sync.sh
