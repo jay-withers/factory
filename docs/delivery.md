@@ -339,7 +339,8 @@ Set per repo in github-repos' `terraform.tfvars` (`required_status_checks`):
 | --- | --- |
 | `pre-commit / Pre-commit` | All hooks |
 | `test / Test` | Test suite (app repos) |
-| `terraform / Terraform` | Credential-free init + validate |
+| `terraform / Terraform` | Credential-free init + validate. Fails on a cancelled job or a failed change detection (workflows v1.41.0+) |
+| `go / Test`, `node / Test`, `dotnet / Test` | workflows only: `_self_ci.yml`'s self-tests of `go.yml`, `node.yml` and `dotnet.yml` (its `terraform / Terraform` self-tests `terraform.yml`), so a Renovate bump that breaks a reusable workflow can't auto-merge |
 | `terraform-plan` | Dev plan; fails only on error |
 | `container-build` | Image builds and has no fixable CRITICAL/HIGH vulnerability (app repos) |
 
