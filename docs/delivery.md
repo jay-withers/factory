@@ -196,7 +196,10 @@ reading as a failed deploy.
     cadence learned from 30 days of system logs, so adding a job needs no
     edit anywhere. A job Resource Graph no longer lists reads `removed`, not
     `overdue`, so deleting one needs no edit either. Plus one for
-    `Deployments_CL` (overdue after 14 days).
+    `Deployments_CL` (overdue after 14 days), and a `check:` one per daily
+    check (each root's drift, cost-feed, expiry, session), overdue after
+    36 hours without a row. A drift root whose repo `gh repo list` no
+    longer shows (renamed, archived or deleted) reads `removed` instead.
   - **session**, nightly from observability: one per billable category
     (firewall, running AKS, a VM not deallocated, gateways, a non-Developer
     bastion, a workload profile), `running` when one is still up. Tag a
