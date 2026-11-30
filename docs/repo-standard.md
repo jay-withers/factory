@@ -316,7 +316,9 @@ whole. Fix their drift when they come back, not before.
   back.
 - **terraform-root-aks is parked** (2026-11-19): its workflow pins are at
   v1.31.6, and `cd-dev-power.yml` runs on a cron, so it should be
-  `schedule-`.
+  `schedule-`. It carries the `no-scan` topic while parked, so repo-agent's
+  digest skips it. Drop the topic, and move its AVM modules to the minor
+  lines azure-landingzone uses, when it comes back.
 - **market-agent is paused** (2026-11-24). Beyond `command`, below: its API's
   `/healthz` doesn't report `version` (the dashboard's does), it has no
   `run` or `url` target, its `workload_profile_name` can be null, and its
