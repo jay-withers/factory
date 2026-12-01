@@ -169,7 +169,8 @@ Every run of `container-apps-deploy.yml` (workflows v1.16.0+) ends by writing
 one row to `Deployments_CL` in the platform's Log Analytics workspace, through
 the Logs Ingestion API: repo, app, version and previous version, outcome
 (`success`, `untested`, `rolled_back`, `failed`), `renovate`, `manual` (a
-person's change, including a held release run by hand) or `redeploy`
+person's change, including any run by hand that resolves a hold, whoever
+authored the tag) or `redeploy`
 trigger, commit, run URL and lead time. It runs whatever the outcome, after
 the `deploy-failed` issue step, so a failed post turns the run red without
 reading as a failed deploy.
@@ -246,7 +247,16 @@ image is built and pushed on merge, but a held release opens a
 any major updates. Run `cd-publish` from the Actions tab with that tag: it
 deploys, smoke-tests, and closes the issue. A later merge moves the issue to
 the newer tag, which carries everything before it, and while it's open
-Renovate's releases wait there too. Re-running a held run also deploys.
+Renovate's releases wait there too. Deploying a tag that contains the held
+one closes it as well. So does deploying an earlier tag, when every commit
+from there to the held one is Renovate's and the lock files show no major
+across them (workflows v1.41.2+). That covers a Renovate release landing on
+top of yours before you deploy. The closing comment names what's left, and
+it goes live with the next Renovate release that publishes without a major
+update. Re-running a held run also deploys. So don't re-run a merge's gate that
+failed because it couldn't read the `deploy-pending` issue (v1.41.2+): the
+re-run deploys without ever checking the hold. Run `cd-publish` with the held
+tag instead, or wait for the next merge.
 Majors are read from the lock files because pyproject sets only lower bounds,
 so most arrive inside lock-file maintenance, which Renovate never calls major.
 A repo opts out with `deploy-on-merge: all` on its deploy job. Each repo
