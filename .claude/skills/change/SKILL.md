@@ -1,12 +1,25 @@
 ---
 name: change
-description: Make one change in one jay-withers repository and ship it as a PR - worktree, edit with tests, run locally, review the diff, verify, Conventional Commit, push, open PR, watch checks. Use for any request that targets a single repo.
+description: Make one change in one jay-withers repository and ship it as a PR - worktree, a developer subagent builds it with tests, a tester subagent tests it blind, reviewer subagents check the diff, verify, Conventional Commit, push, open PR, watch checks. Use for any request that targets a single repo.
 argument-hint: <repo> <what to change>
 ---
 
 # /change
 
 Request: $ARGUMENTS
+
+You are the **lead**. The jobs that need an independent view go to persona
+subagents in `.claude/agents/`, each starting with a fresh context: the
+`developer` builds the change, the `tester` tests it knowing only the request,
+and the `reviewer`, plus `security` or `ops` where the diff touches their area,
+reviews it. You keep the worktree, the docs, verify, shipping and the report.
+Spawn each persona with the Agent tool (`subagent_type: developer`, and so on),
+and keep the developer's agent ID so you can send it fixes with SendMessage.
+
+**Mechanical changes skip the build-and-test personas.** For a dependency or
+pin bump, a docs-only change or a regenerated file, make the edit yourself and
+run only the `reviewer` (and `ops` if a workflow or Terraform file changed).
+Every spawn starts cold, so don't pay for personas the change can't use.
 
 1. **Identify the repo.** The first word should be a repo name from CATALOG.md.
    If it isn't, or the request fits more than one repo, say which repo(s) you
@@ -18,34 +31,33 @@ Request: $ARGUMENTS
    editing. Its conventions beat the factory's wherever they differ. For
    anything touching repo settings, status checks or a new repo, read
    `repos/github-repos/terraform/terraform.tfvars` as well.
-4. **Make the change**, matching the surrounding code, with tests:
-   - A `fix:` comes with a regression test. Write it first and see it fail
-     for the reported reason, then make it pass.
-   - A `feat:` comes with tests for the new behaviour, not just an existing
-     suite that still passes.
-   - Where the repo has no test suite (most Terraform repos), say so in the
-     report rather than inventing one.
-5. **Quick quality pass over what you touched.** Reread the files and
-   functions the change touched (not the whole repo) for bugs,
-   dead or duplicated code, needless complexity and obvious inefficiency
-   (repeated I/O, a query in a loop, work redone per request). First read
-   the repo's CLAUDE.md "Decisions not to re-litigate" section and any
-   "deliberately" comments in the code, and don't propose what they already
-   settle. Then:
-   - **Small, low-risk fixes go in this PR as their own commit** (`fix:` or
-     `refactor:`), so the main change stays reviewable. A bug fix gets a
-     regression test, as in step 4. The `simplify` skill, run on those
-     files, covers the cleanup half.
-   - **Anything bigger or riskier is a follow-up** in the report, not done.
-   - **Anything you decide to leave, record it** so the next pass doesn't
-     propose it again. A local reason goes in a comment beside the code
-     (`# Deliberately not cached: the token rotates hourly`). A wider call
-     goes in a line under the repo's CLAUDE.md `## Decisions not to
-     re-litigate` heading (add it if missing): what was considered, why
-     not, and what would change the answer. A decision the user makes
-     is recorded the same way.
-   Keep it quick: one read of the touched code, not an audit. List the
-   fixes in the PR body under **Also fixed**.
+4. **Build: hand the change to the `developer`.** Give it the request
+   word for word, the repo and the worktree path. It reads the repo's
+   CLAUDE.md, makes the change with tests (a `fix:` gets a regression test
+   seen failing first, a `feat:` gets tests of the new behaviour, a repo
+   without a suite gets none invented) and runs a quick quality pass over the
+   code it touched: small, low-risk fixes as their own commits, bigger ones
+   as follow-ups, deliberate leave-alones recorded in a code comment or the
+   repo's CLAUDE.md `## Decisions not to re-litigate`. It commits locally
+   (never pushes): the main change first, then each quality-pass fix as
+   its own commit. Read its report. List
+   its quality-pass fixes in the PR body under **Also fixed**, and carry its
+   follow-ups and user-facing choices into step 11.
+5. **Test: hand it to the `tester`, blind.** Give it the request word for
+   word, any acceptance criteria you can state from it, and the worktree path.
+   **Don't pass on the developer's report or your own view of the code**: the
+   tester is there to test what was asked for, not what was built. It writes
+   tests from the request, then from the diff, runs `make test` and, for an
+   app, `make run` with a smoke and exploratory pass, and reports defects.
+   Send each defect that holds up to the developer (SendMessage, same agent),
+   then run the tester again. Stop after **two rounds**. The tester's tests
+   stay in the PR, but a test still failing after the last round can't (verify
+   would block the push). If its defect means the request isn't met, stop
+   and put it to the user. If it's a real but separate edge case, mark the
+   test expected-to-fail (or skip) in the repo's idiom with a one-line
+   reason, and list it in the report and under **Decisions for you**. If the
+   tester got the expected behaviour wrong, drop the test. An ambiguity it
+   raises that the request doesn't settle goes under **Decisions for you**.
 6. **Bring the docs up to date in the same change.** It isn't done while any
    doc still describes the old behaviour. Collect the names the change
    touched (files, make targets, env vars, settings, workflow inputs,
@@ -78,22 +90,36 @@ Request: $ARGUMENTS
    the change broke. It can't tell whether prose is still true. That part
    is this step.
 7. **Check it works**, from the worktree:
-   - Iterate with `make test` (and `make lint`).
-   - For an app: `make run` in the background with a free `PORT=`. Smoke-test
-     the thing you changed (curl the endpoint, load the page, run the CLI),
-     then stop it.
+   - Run `make test` (and `make lint`) yourself after the docs edits.
+   - For an app the tester has already run it. Run `make run` yourself (a
+     free `PORT=`, stop it afterwards) only if you skipped the tester or the
+     code changed since its last round.
    - Fix what fails. If something fails for a reason unrelated to the change
      (for example, a tool missing from the machine), say so rather than
      working around it.
-8. **Review the diff** before committing: from the worktree, run the
-   `code-review` skill at `medium` on the uncommitted change. Fix every
-   finding that holds up, adding a regression test for each real bug. Any
-   you leave, and why, go in the report, and a deliberate one is recorded
-   as in step 5.
+8. **Review the diff from fresh eyes**, all in parallel, each given just the
+   worktree path and one line on what the change is for:
+   - The `code-review` skill at `medium`, run by you on the worktree. It
+     forks its own fresh context, so it is as independent as a persona, and
+     covers general correctness bugs.
+   - `reviewer`, always: the repo's conventions and decisions,
+     repo-standard.md, tests, docs and cross-repo callers.
+   - `security`, when the diff touches auth or the passcode gate, secrets,
+     security headers, input handling, dependencies, a Dockerfile or images.
+   - `ops`, when it touches `.github/workflows`, Terraform, identities or
+     RBAC, required checks or Renovate.
+   The personas only read, so they don't collide in one worktree (`ops` may
+   run `make plan`). Send each finding that holds up to the developer to
+   fix, with a regression test for each real bug, then run `make test`
+   again. If a fix changed how the app behaves, smoke-test it with `make
+   run` yourself, or run the tester once more for a big one. Findings
+   you leave, and why, go in the report; a deliberate one is recorded as in
+   step 4.
 9. **Verify and commit.** Run `../../scripts/verify.sh` from the worktree: it
    runs `make lint`, the docs check and `make test`, and records the exact
    tree that passed.
-   Then commit with a Conventional Commit message. The pre-commit and
+   Then commit what isn't committed yet (your docs edits, the tester's tests)
+   with a Conventional Commit message. The pre-commit and
    commit-msg hooks run; fix and re-commit if they reject it, and never use
    `--no-verify`. A Claude Code hook blocks `git push` and `gh pr create`
    unless the commit's tree is the one `verify.sh` passed, so if anything
@@ -102,7 +128,7 @@ Request: $ARGUMENTS
    The same goes for every later push, such as a fix for a failing CI check.
    Never work round the hook.
 10. **Ship**: `git push -u origin <branch>`, then `gh pr create` with a short
-   summary body, then `gh pr checks --watch`. The body lists the step 5
+   summary body, then `gh pr checks --watch`. The body lists the step 4
    fixes under **Also fixed** (leave it out if none) and has a **Docs** line:
    the docs this PR updated, the companion factory PR, or "none needed" and
    why. If the change settles something
@@ -116,7 +142,8 @@ Request: $ARGUMENTS
    require it up to date), `gh pr update-branch` and wait for the checks again.
    Never `--admin`, never round the ruleset.
 11. **Report**: the PR URL (and the companion factory docs PR, if any), the
-    check results, the **Docs** line, what you verified locally, the
+    check results, which personas ran and what each caught (or which were
+    skipped as mechanical), the **Docs** line, what you verified locally, the
     **Also fixed** list and quality-pass follow-ups, review findings you
     left unfixed, any **Decisions for you** from the PR body,
     docs elsewhere that still need updating, and anything the user still has

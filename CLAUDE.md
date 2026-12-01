@@ -30,13 +30,23 @@ ships as a PR in the repo it belongs to, through that repo's own CI and
 - One repo, one change: use `/change <repo> <request>`. The same change in
   several repos: use `/sweep <request> [repos | topic:<t> | all]`. Both skills
   spell out the workflow. In short: worktree, read that repo's CLAUDE.md,
-  edit with tests (a fix gets a regression test), a quick quality pass over
-  the code it touched (small fixes ride along as their own commit; what's
-  left on purpose goes in that repo's CLAUDE.md "Decisions not to
-  re-litigate"), update the docs it makes
-  false, `make test`/`make run` locally, review the diff with the `code-review` skill, `../../scripts/verify.sh`,
+  the `developer` persona edits with tests (a fix gets a regression test)
+  and does a quick quality pass over the code it touched (small fixes ride
+  along as their own commit; what's left on purpose goes in that repo's
+  CLAUDE.md "Decisions not to re-litigate"), the `tester` tests it knowing
+  only the request, update the docs it makes false, `make test` locally,
+  the `code-review` skill and the `reviewer` (plus `security` or `ops` where
+  the diff touches their area) review the diff, `../../scripts/verify.sh`,
   Conventional Commit, push, `gh pr create`, `gh pr checks --watch`, merge
   once green (unless the user asked to leave it open), report the URL.
+- **Personas are subagents** in `.claude/agents/` (`developer`, `tester`,
+  `reviewer`, `security`, `ops`). Each starts with a fresh context, so its
+  tests or review don't share the author's blind spots. The session that runs
+  /change is the lead: it keeps the worktree, the docs, verify and shipping.
+  None of them pushes, and the hooks and deny list apply to them as to any
+  session. Mechanical changes (pin bumps, docs-only) skip the developer and
+  tester. You can also call one directly ("have the tester look at
+  health's sync").
 - **Nothing ships from a worktree unverified.** A `PreToolUse` hook in
   `.claude/settings.json` (`scripts/hooks/require-verified.py`) blocks
   `git push` and `gh pr create` under `worktrees/` unless HEAD's tree is the
