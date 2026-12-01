@@ -51,8 +51,12 @@ CATALOG.md                    generated repo list, imported by CLAUDE.md
   changes opens a `terraform-pending` issue, and you apply it with Run
   workflow. [docs/delivery.md](docs/delivery.md) covers the whole flow, the
   approvals, the permissions and the traps.
-- **Quality gate.** Before a change leaves its worktree, Claude reviews the
-  diff with the `code-review` skill and runs `scripts/verify.sh` (pre-commit,
+- **Quality gate.** Before a change leaves its worktree, persona subagents
+  in `.claude/agents/` check it independently: for a code change, a `tester`
+  that knows only the request writes and runs its own tests. Every diff gets
+  the `code-review` skill and a `reviewer` (with `security` and `ops` where
+  the diff touches their area); a sweep's mechanical rollouts lean on the
+  pilot's review. Claude then runs `scripts/verify.sh` (pre-commit,
   `make lint`, the docs check, `make typecheck` where the repo has it, and
   `make test`). A Claude Code hook refuses `git push` and `gh pr create`
   unless the commit being pushed is exactly what passed.

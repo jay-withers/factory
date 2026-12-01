@@ -15,7 +15,10 @@ user's attention is kept for decisions only they can make.
   deploy is smoke-tested with rollback.
 - **Nothing leaves a worktree unverified.** A hook blocks pushes and PRs
   until `scripts/verify.sh` (lint, docs check, tests) has passed on exactly that code,
-  and the skills review every diff before it's committed.
+  and before it's committed each diff is reviewed in fresh contexts (the
+  `code-review` skill and a `reviewer` subagent from `.claude/agents/`), and
+  a code change is also tested by a `tester` that knows only the request.
+  A sweep's mechanical rollouts rely on its pilot's review.
 - **`.claude/settings.json` denies** the hard-rule commands (applies,
   destroys, force-pushes, admin merges).
 - **Privilege alerts email the user** on any role, policy or federated
