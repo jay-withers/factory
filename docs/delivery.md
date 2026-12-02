@@ -93,8 +93,8 @@ scales to zero, so a revision whose container never starts can go live
 unnoticed. So the shared `container-apps-deploy.yml` (workflows v1.13.0+)
 proves each deploy, for any repo whose Makefile has a `smoke` target. From
 workflows v1.42.0 each stage is its own job, so a run's graph shows
-`Deploy (dev)`, `Test (dev)`, `Rollback (dev)` (skipped unless something
-failed) and `Report (dev)`, all held under one per-repo lock so no other
+`Deploy (dev)` holding `Deploy`, `Test`, `Rollback` (skipped unless
+something failed) and `Report`, all under one per-repo lock so no other
 deploy can land between them:
 
 1. `make deployed-tag` records the tag live now (nothing for Terraform's
