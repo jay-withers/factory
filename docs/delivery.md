@@ -374,7 +374,10 @@ grants (a new repo in github-repos, an app's vault grant) email too.
 Trivy and CodeQL findings land in each repo's Security tab (code scanning),
 which repo-agent's digest reads. obsview's Security view gathers them, with
 Dependabot alerts, checkov skips and the ZAP results, across every repo
-(`Vulnerabilities_CL`, above). Accepted image risks go in `.trivyignore`.
+(`Vulnerabilities_CL`, above). It leads with what can be acted on: a Trivy
+CVE with no fixed version is shown as "waiting upstream", since a rebuild
+can't clear it and the `container-build` gate already blocks every fixable
+CRITICAL/HIGH. Accepted image risks go in `.trivyignore`.
 **Private vulnerability reporting** is on for every repo (github-repos): a
 "Report a vulnerability" button that turns a report into a private draft
 advisory, so a hole in a public repo needn't be disclosed in a public issue.
