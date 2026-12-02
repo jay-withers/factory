@@ -34,7 +34,10 @@ PR ──► required checks ──► merge (you, or Renovate auto-merge)
 - **App code:** `cd-tag` creates a tag on every merge. It calls `cd-publish`
   only when `src/`, `Dockerfile`, `pyproject.toml` or `uv.lock` changed since
   the previous tag. `cd-publish` runs as jobs inside the `cd-tag` run. Only
-  manual runs appear under cd-publish in the Actions sidebar.
+  manual runs appear under cd-publish in the Actions sidebar, each named
+  after the tag it deploys (`run-name: ${{ inputs.version }}`); a merge's
+  run keeps cd-tag's name, since GitHub ignores `run-name` in a called
+  workflow.
 - **Only routine Renovate releases deploy themselves** (workflows v1.17.0+).
   The shared deploy's `gate` job holds a release that a person merged, one
   whose `uv.lock` moves a package up a major version (a minor, below 1.0),
@@ -88,7 +91,11 @@ variables, plus the events grant for the Azure ones (see
 A green `az containerapp update` only means Azure accepted the image. Every app
 scales to zero, so a revision whose container never starts can go live
 unnoticed. So the shared `container-apps-deploy.yml` (workflows v1.13.0+)
-proves each deploy, for any repo whose Makefile has a `smoke` target:
+proves each deploy, for any repo whose Makefile has a `smoke` target. From
+workflows v1.42.0 each stage is its own job, so a run's graph shows
+`Deploy (dev)`, `Test (dev)`, `Rollback (dev)` (skipped unless something
+failed) and `Report (dev)`, all held under one per-repo lock so no other
+deploy can land between them:
 
 1. `make deployed-tag` records the tag live now (nothing for Terraform's
    placeholder image).
@@ -108,15 +115,24 @@ proves each deploy, for any repo whose Makefile has a `smoke` target:
    at most). With `browser-check: true` (workflows v1.30.0+; career,
    finances, health, observability) it also loads each app's `/` in Chromium once `/readyz`
    passes, which is the login page, unauthenticated: anything but a 200, or
-   any console error (a CSP block is one), fails. The workflow installs
-   Chromium before deploying, so a CDN blip fails the run without touching
-   dev.
+   any console error (a CSP block is one), fails. From v1.42.0 Chromium
+   installs in the Test job, after the deploy, so a CDN blip there (or any
+   other Test setup failure) rolls the release back, and the issue says the
+   Test stage failed before the smoke test ran. Before v1.42.0 it installed
+   before deploying and a blip left dev untouched.
 4. If step 2 or 3 fails, the workflow redeploys and smoke-tests the recorded
    tag with `SMOKE_PHASE=rollback` (workflows v1.14.0+), then **fails the run
    anyway**. On a rollback the selfcheck runs are skipped, and so is `/readyz`
    for an image without `version`: the old image may predate them, and it has
    already run here. The `deploy-failed` issue says whether
-   the rollback held.
+   the rollback held. To try the release again, run `cd-publish` with the
+   tag (or *Re-run all jobs*): *Re-run failed jobs* repeats only Test and
+   Rollback against the rolled-back version, so it can never land it.
+
+The Environments page records one deployment per run, from the Deploy job
+(v1.42.0+), so it shows that Azure accepted the image, not whether the
+smoke test passed. A rolled-back release still shows there as deployed.
+`Deployments_CL` (obsview's Deploys page) has the real outcome.
 
 Repos with it: health, finances, career, market-agent, observability
 (apps, most with jobs); repo-agent, security-testing (jobs).
@@ -171,7 +187,8 @@ the Logs Ingestion API: repo, app, version and previous version, outcome
 (`success`, `untested`, `rolled_back`, `failed`), `renovate`, `manual` (a
 person's change, including any run by hand that resolves a hold, whoever
 authored the tag) or `redeploy`
-trigger, commit, run URL and lead time. It runs whatever the outcome, after
+trigger, commit, run URL and lead time. It runs whatever the outcome (from
+v1.42.0, in the separate `Report` job), unless a stage was cancelled, after
 the `deploy-failed` issue step, so a failed post turns the run red without
 reading as a failed deploy.
 
@@ -296,9 +313,9 @@ permission; without it the delivery checks stay silent.
 
 **A hung job fails, and still tells you.** Every job in the shared workflows
 has a `timeout-minutes` (workflows v1.40.0+), and callers set one on every
-job that runs its own steps (repo-standard.md). The steps that open an issue
-(the deploy, an image build, Terraform plan and apply) have a step limit
-inside the job's, so a hang fails the step rather than cancelling the job, and
+job that runs its own steps (repo-standard.md). The steps whose failure opens an issue
+(the deploy, smoke test, rollback and their setup steps, an image build,
+Terraform plan and apply) have a step limit inside the job's, so a hang fails the step rather than cancelling the job, and
 the `deploy-failed`, `build-failed` or Terraform issue still opens. A
 Terraform apply gets 90 minutes; if one is ever killed, the state stays
 locked until `manual-terraform-unlock` releases it.
