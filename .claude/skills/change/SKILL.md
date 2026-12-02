@@ -1,6 +1,6 @@
 ---
 name: change
-description: Make one change in one jay-withers repository and ship it as a PR - worktree, a developer subagent builds it with tests, a tester subagent tests it blind, reviewer subagents check the diff, verify, Conventional Commit, push, open PR, watch checks. Use for any request that targets a single repo.
+description: Make one change in one jay-withers repository and ship it as a PR - worktree, a developer subagent builds it with tests, a tester subagent tests a user-facing change blind, the code-review skill (plus ops or security subagents where they apply) checks the diff, verify, Conventional Commit, push, open PR, watch checks. Use for any request that targets a single repo.
 argument-hint: <repo> <what to change>
 ---
 
@@ -10,16 +10,20 @@ Request: $ARGUMENTS
 
 You are the **lead**. The jobs that need an independent view go to persona
 subagents in `.claude/agents/`, each starting with a fresh context: the
-`developer` builds the change, the `tester` tests it knowing only the request,
-and the `reviewer`, plus `security` or `ops` where the diff touches their area,
-reviews it. You keep the worktree, the docs, verify, shipping and the report.
+`developer` builds the change, the `tester` tests a user-facing change knowing
+only the request, and `ops` or `security` review a diff in their area beside
+the `code-review` skill. You keep the worktree, the docs, the estate checks in
+step 8, verify, shipping and the report.
 Spawn each persona with the Agent tool (`subagent_type: developer`, and so on),
 and keep the developer's agent ID so you can send it fixes with SendMessage.
 
 **Mechanical changes skip the build-and-test personas.** For a dependency or
 pin bump, a docs-only change or a regenerated file, make the edit yourself and
-run only the `reviewer` (and `ops` if a workflow or Terraform file changed).
-Every spawn starts cold, so don't pay for personas the change can't use.
+run only the `code-review` skill (and `ops` if a workflow or Terraform file
+changed), plus your own estate checks from step 8. Every spawn starts cold, so don't pay for personas the change can't
+use. A 9-run trial (2026-12) found that only `ops` and the `tester` (on
+user-facing changes) reliably caught what code-review missed, which is why
+there is no general reviewer persona.
 
 1. **Identify the repo.** The first word should be a repo name from CATALOG.md.
    If it isn't, or the request fits more than one repo, say which repo(s) you
@@ -43,7 +47,17 @@ Every spawn starts cold, so don't pay for personas the change can't use.
    its own commit. Read its report. List
    its quality-pass fixes in the PR body under **Also fixed**, and carry its
    follow-ups and user-facing choices into step 11.
-5. **Test: hand it to the `tester`, blind.** Give it the request word for
+5. **Test: hand it to the `tester`, blind**, when the change alters
+   behaviour a user sees: an app's pages, API or CLI, or what a reusable
+   workflow in `workflows` does for its callers. Skip it for refactors,
+   internal plumbing, a repo's own CI config and docs changes; it found
+   nothing there in the trial. **Spawn it at the same time as the step 8
+   reviews**, right after the developer reports, so testing and review cost
+   one wait, not two. While they run, do the step 6 docs edits and the step
+   8 estate checks, but run nothing in the worktree: the tester owns `make
+   test` and `make run` until it reports. Send the developer the tester's
+   defects and the review findings that hold up as **one batch per round**,
+   so it never fixes under a re-test. Give it the request word for
    word, any acceptance criteria you can state from it, and the worktree path.
    **Don't pass on the developer's report or your own view of the code**: the
    tester is there to test what was asked for, not what was built. It writes
@@ -91,25 +105,39 @@ Every spawn starts cold, so don't pay for personas the change can't use.
    is this step.
 7. **Check it works**, from the worktree:
    - Run `make test` (and `make lint`) yourself after the docs edits.
-   - For an app the tester has already run it. Run `make run` yourself (a
-     free `PORT=`, stop it afterwards) only if you skipped the tester or the
-     code changed since its last round.
+   - Wait for the tester first, if it ran: it uses the same worktree. For
+     an app it has run it. Run `make run` yourself (a free `PORT=`, stop it
+     afterwards) only if you skipped the tester or the code changed since
+     its last round.
    - Fix what fails. If something fails for a reason unrelated to the change
      (for example, a tool missing from the machine), say so rather than
      working around it.
-8. **Review the diff from fresh eyes**, all in parallel, each given just the
-   worktree path and one line on what the change is for:
+8. **Review the diff from fresh eyes**, all in parallel (and beside the
+   tester, step 5), each given just the worktree path and one line on what
+   the change is for:
    - The `code-review` skill at `medium`, run by you on the worktree. It
      forks its own fresh context, so it is as independent as a persona, and
      covers general correctness bugs.
-   - `reviewer`, always: the repo's conventions and decisions,
-     repo-standard.md, tests, docs and cross-repo callers.
    - `security`, when the diff touches auth or the passcode gate, secrets,
-     security headers, input handling, dependencies, a Dockerfile or images.
+     security headers, dependencies, a Dockerfile or images, or fetches a
+     user-supplied URL, builds a file path from input or deserialises
+     untrusted data. Not for ordinary form or query input: code-review
+     covers that.
    - `ops`, when it touches `.github/workflows`, Terraform, identities or
      RBAC, required checks or Renovate.
-   The personas only read, so they don't collide in one worktree (`ops` may
-   run `make plan`). Send each finding that holds up to the developer to
+   While they run, check the estate rules yourself, since no persona does:
+   the diff follows the repo's CLAUDE.md and README conventions and breaches
+   nothing in its `## Decisions not to re-litigate`; a change to repo shape
+   (Makefile targets, mise.toml, pre-commit, CI files, Renovate) matches
+   [repo-standard.md](../../../docs/repo-standard.md); a fix has a
+   regression test and a feature has tests of the new behaviour, each
+   asserting it rather than just running it; and a changed workflow input,
+   appkit API or image breaks no caller in `repos/*/`.
+   These reviews saw the developer's diff, not your docs edits or the
+   tester's tests. If either added more than a few lines, run the
+   `code-review` skill at `low` on the final diff before verifying.
+   The reviewers only read, so they don't collide with each other or the
+   tester (`ops` may run `make plan`). Send each finding that holds up to the developer to
    fix, with a regression test for each real bug, then run `make test`
    again. If a fix changed how the app behaves, smoke-test it with `make
    run` yourself, or run the tester once more for a big one. Findings

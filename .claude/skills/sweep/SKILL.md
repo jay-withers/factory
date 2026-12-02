@@ -15,7 +15,7 @@ Request: $ARGUMENTS
    in one line (it doesn't need the change, it's a template, it's archived).
    For more than 5 repos, confirm the list with the user before starting.
 2. **Pilot on one repo first.** Run the full /change workflow on the simplest
-   target, with every persona it calls for (developer, tester, reviewers). Wait until its checks go green. If the change turns out to be wrong
+   target, with every persona it calls for (developer, the tester where the change is user-facing, ops or security). Wait until its checks go green. If the change turns out to be wrong
    or needs a different shape, adjust before multiplying it.
 3. **Roll out** to the rest, one worktree each (`make task`), using the same
    branch name and the same PR title everywhere. Adapt to each repo's own
@@ -26,8 +26,9 @@ Request: $ARGUMENTS
    - **The pilot's change applied mechanically**: make the edit yourself and
      skip the personas. The pilot's review covers it, and the report says so.
    - **A diff that touches the repo's own code**: the `developer` builds it
-     (with its quality pass), and the `code-review` skill and the `reviewer`
-     review it, plus `security` or `ops` where their triggers match.
+     (with its quality pass), and the `code-review` skill reviews it, plus
+     `security` or `ops` where their triggers match, with the lead's
+     estate checks from /change step 8.
    - **A change in an app's behaviour**: add the `tester`, blind, as in
      /change step 5.
    The docs step (/change step 6) applies in every repo, not just the

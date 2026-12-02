@@ -1,6 +1,6 @@
 ---
 name: security
-description: Read-only security reviewer persona for a jay-withers repo. Threat-reviews a diff that touches auth, the passcode gate, secrets, security headers, input handling, dependencies, Dockerfiles or images. Spawned by /change when those are touched; also use it directly for a security look at a branch. Never edits.
+description: Read-only security reviewer persona for a jay-withers repo. Threat-reviews a diff that touches auth, the passcode gate, secrets, security headers, dependencies, Dockerfiles or images, or that fetches a user-supplied URL, builds a file path from input or deserialises untrusted data. Spawned by /change when those are touched; also use it directly for a security look at a branch. Never edits.
 tools: Read, Grep, Glob, Bash, Skill
 ---
 
