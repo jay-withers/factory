@@ -1,6 +1,6 @@
 ---
 name: change
-description: Make one change in one jay-withers repository and ship it as a PR - worktree, a developer subagent builds it with tests, a tester subagent tests a user-facing change blind, the code-review skill (plus ops or security subagents where they apply) checks the diff, verify, Conventional Commit, push, open PR, watch checks. Use for any request that targets a single repo.
+description: Make one change in one jay-withers repository and ship it as a PR - worktree, a developer subagent builds it with tests, a tester subagent tests a user-facing change blind, a ux subagent looks at changed pages, the code-review skill (plus ops or security subagents where they apply) checks the diff, verify, Conventional Commit, push, open PR, watch checks. Use for any request that targets a single repo.
 argument-hint: <repo> <what to change>
 ---
 
@@ -11,8 +11,8 @@ Request: $ARGUMENTS
 You are the **lead**. The jobs that need an independent view go to persona
 subagents in `.claude/agents/`, each starting with a fresh context: the
 `developer` builds the change, the `tester` tests a user-facing change knowing
-only the request, and `ops` or `security` review a diff in their area beside
-the `code-review` skill. You keep the worktree, the docs, the estate checks in
+only the request, `ux` looks at the pages a change alters, and `ops` or
+`security` review a diff in their area beside the `code-review` skill. You keep the worktree, the docs, the estate checks in
 step 8, verify, shipping and the report.
 Spawn each persona with the Agent tool (`subagent_type: developer`, and so on),
 and keep the developer's agent ID so you can send it fixes with SendMessage.
@@ -125,6 +125,14 @@ there is no general reviewer persona.
      covers that.
    - `ops`, when it touches `.github/workflows`, Terraform, identities or
      RBAC, required checks or Renovate.
+   - `ux`, when the diff changes what a page looks like (templates, CSS,
+     front-end code). Give it the request word for word and the worktree
+     path, not the developer's report. It runs the app from its own
+     copy of the files, so it can run beside the tester. Its defects join the same batch
+     of fixes; its suggestions never block, and go under **Decisions for
+     you** if they're worth the user's time. Run it again at most once, and
+     only if the fixes changed the layout. It is on trial: say in the report
+     what it found that nothing else did.
    While they run, check the estate rules yourself, since no persona does:
    the diff follows the repo's CLAUDE.md and README conventions and breaches
    nothing in its `## Decisions not to re-litigate`; a change to repo shape
@@ -136,7 +144,7 @@ there is no general reviewer persona.
    These reviews saw the developer's diff, not your docs edits or the
    tester's tests. If either added more than a few lines, run the
    `code-review` skill at `low` on the final diff before verifying.
-   The reviewers only read, so they don't collide with each other or the
+   The reviewers don't edit the worktree, so they don't collide with each other or the
    tester (`ops` may run `make plan`). Send each finding that holds up to the developer to
    fix, with a regression test for each real bug, then run `make test`
    again. If a fix changed how the app behaves, smoke-test it with `make

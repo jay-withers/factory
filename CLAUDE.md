@@ -35,13 +35,13 @@ ships as a PR in the repo it belongs to, through that repo's own CI and
   along as their own commit; what's left on purpose goes in that repo's
   CLAUDE.md "Decisions not to re-litigate"), then, in parallel, the
   `tester` tests a user-facing change knowing only the request and the
-  `code-review` skill (plus `security` or `ops` where the diff touches their
+  `code-review` skill (plus `security`, `ops` or `ux` where the diff touches their
   area) reviews the diff, while the lead updates the docs it makes false,
   runs `make test` and checks the estate rules, `../../scripts/verify.sh`,
   Conventional Commit, push, `gh pr create`, `gh pr checks --watch`, merge
   once green (unless the user asked to leave it open), report the URL.
 - **Personas are subagents** in `.claude/agents/` (`developer`, `tester`,
-  `security`, `ops`). Each starts with a fresh context, so its
+  `security`, `ops`, `ux`). Each starts with a fresh context, so its
   tests or review don't share the author's blind spots. The session that runs
   /change is the lead: it keeps the worktree, the docs, verify and shipping.
   None of them pushes, and the hooks and deny list apply to them as to any
@@ -84,6 +84,9 @@ ships as a PR in the repo it belongs to, through that repo's own CI and
   also in `make docs-check`) checks its file-level rules against every
   clone; the sync hook reports the count as `standard check:`. A new rule or
   exception in the doc goes in the script in the same PR.
+- **[docs/ui-preferences.md](docs/ui-preferences.md) is what the user likes in
+  their apps' pages.** Read it before changing one, and add to it when they
+  state a lasting preference.
 - **[docs/architecture.md](docs/architecture.md) is the estate's
   architecture as a talk-through deck**: Mermaid diagrams of how the pieces
   connect, with speaker notes. Update the slide a change makes false (a new

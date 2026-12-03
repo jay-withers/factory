@@ -16,7 +16,7 @@ user's attention is kept for decisions only they can make.
 - **Nothing leaves a worktree unverified.** A hook blocks pushes and PRs
   until `scripts/verify.sh` (lint, docs check, tests) has passed on exactly that code,
   and before it's committed each diff is reviewed in fresh contexts (the
-  `code-review` skill, plus `ops` or `security` subagents from
+  `code-review` skill, plus `ops`, `security` or `ux` subagents from
   `.claude/agents/` where the diff is in their area), and a user-facing
   change is also tested by a `tester` that knows only the request.
   A sweep's mechanical rollouts rely on its pilot's review.

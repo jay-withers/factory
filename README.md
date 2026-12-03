@@ -54,8 +54,8 @@ CATALOG.md                    generated repo list, imported by CLAUDE.md
 - **Quality gate.** Before a change leaves its worktree, persona subagents
   in `.claude/agents/` check it independently: for a user-facing change, a
   `tester` that knows only the request writes and runs its own tests. Every
-  diff gets the `code-review` skill (with `security` and `ops` where the diff
-  touches their area); a sweep's mechanical rollouts lean on the
+  diff gets the `code-review` skill (with `security`, `ops` and `ux` where the
+  diff touches their area); a sweep's mechanical rollouts lean on the
   pilot's review. Claude then runs `scripts/verify.sh` (pre-commit,
   `make lint`, the docs check, `make typecheck` where the repo has it, and
   `make test`). A Claude Code hook refuses `git push` and `gh pr create`
@@ -102,6 +102,8 @@ make clean-worktrees   # remove worktrees whose PR is merged or closed
   have, to build new ones to and to tell a deliberate exception from drift.
   `make standard-check` checks its file-level rules against every clone, and
   the session sync reports the count as a `standard check:` line.
+- [docs/ui-preferences.md](docs/ui-preferences.md): what the user likes in
+  their apps' pages.
 - [docs/greenfield.md](docs/greenfield.md): the apply order for rebuilding the
   estate in a new tenant, with every tenant-bound literal.
 - [CLAUDE.md](CLAUDE.md): the rules Claude works by, including the hard rules
