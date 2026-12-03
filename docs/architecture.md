@@ -160,7 +160,7 @@ flowchart LR
   subgraph rgp["rg-platform-dev (azure-container-apps)"]
     cae["cae-platform-dev<br/>Container Apps environment<br/>(consumption only, free at idle)"]
     law["Log Analytics workspace<br/>+ Application Insights"]
-    dcr["dcr-platform-events-dev<br/>Deployments_CL, OpsEvents_CL,<br/>Costs_CL, Vulnerabilities_CL"]
+    dcr["dcr-platform-events-dev<br/>Deployments_CL, OpsEvents_CL,<br/>Costs_CL, Vulnerabilities_CL,<br/>Delivery_CL"]
     alerts["Azure Monitor alerts<br/>crash, HTTP errors, job failure,<br/>log quota, ops events, budget"]
     cae --> law
     dcr --> law
@@ -387,6 +387,8 @@ flowchart LR
   ccl --> obs
   gh["GitHub: code scanning, Dependabot,<br/>checkov skips, daily"] --> vcl[("Vulnerabilities_CL")]
   vcl --> obs
+  shipped["GitHub: features and fixes shipped,<br/>vulnerabilities fixed, daily"] --> dvl[("Delivery_CL")]
+  dvl --> obs
   ocl --> mon["Azure Monitor alerts"]
   mon --> mail(["email"])
   issues["GitHub issues: terraform-pending,<br/>deploy-pending, deploy-failed, build-failed"] --> mail
@@ -396,8 +398,9 @@ flowchart LR
 ```
 
 - **Alerts live in Azure Monitor**, so nothing depends on the dashboard being
-  awake. obsview is for reading: deploys, health, jobs, spend and security
-  findings (CVEs, code scanning, Dependabot, checkov waivers, ZAP).
+  awake. obsview is for reading: deploys, health, jobs, spend, what
+  shipped and how long fixes took, and security findings (CVEs, code scanning,
+  Dependabot, checkov waivers, ZAP).
 - **Anything waiting for you is a GitHub issue.** Opening it emails you, and
   repo-agent's Sunday digest lists everything still open.
 - **A silent emitter is an alert too:** if `OpsEvents_CL` is quiet for two
