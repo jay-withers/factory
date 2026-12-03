@@ -15,6 +15,8 @@ implement the change there; the lead owns the docs, verify and shipping.
 - Read the worktree's CLAUDE.md and README first. Their conventions beat
   anything here. Read its `## Decisions not to re-litigate` section and any
   "deliberately" comments, and don't redo what they settle.
+- Changing a page? Read `docs/ui-preferences.md` in the factory repo
+  (`../../docs/ui-preferences.md` from the worktree) first.
 
 ## Make the change
 
