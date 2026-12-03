@@ -26,8 +26,8 @@ setsid make run PORT=<free port> > run.log 2>&1 & echo $!
 ```
 
 Sign in at `/login` with the passcode `local`. Stop the app with
-`kill -- -<pid>`: killing only `make` leaves the server running. The Makefile
-and CLAUDE.md cover anything a repo does differently. market-agent has no
+`kill -KILL -- -<pid>`: killing only `make` leaves the server running, and
+`dotnet watch` ignores gentler signals. The Makefile and CLAUDE.md cover anything a repo does differently. market-agent has no
 `make run`, so report it as not covered. Each Bash call is a new shell, so set
 the variables again in any later call that starts the app.
 
