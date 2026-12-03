@@ -200,7 +200,7 @@ reading as a failed deploy.
 - **A repo records nothing until its pin reaches v1.16.0.**
 - **`OpsEvents_CL`** sits beside it: one row per check result, `Kind` and
   `Name` saying what was checked, `Status` `ok`, `failed`, `drifted`,
-  `pending`, `expiring`, `overdue` or `running`. Six emitters so far:
+  `pending`, `expiring`, `overdue` or `running`. Seven emitters so far:
   - **drift**, nightly from `schedule-drift.yml` in every repo with a
     cd-terraform (workflows' `terraform-deploy.yml` with `drift: true`,
     v1.20.0+ so `TF_VAR_*` variables reach the plan). It never applies and
@@ -215,8 +215,8 @@ reading as a failed deploy.
     edit anywhere. A job Resource Graph no longer lists reads `removed`, not
     `overdue`, so deleting one needs no edit either. Plus one for
     `Deployments_CL` (overdue after 14 days), and a `check:` one per daily
-    check (each root's drift, cost-feed, vuln-feed, expiry, session), overdue after
-    36 hours without a row. A drift root whose repo `gh repo list` no
+    check (each root's drift, cost-feed, vuln-feed, delivery-feed, expiry,
+    session), overdue after 36 hours without a row. A drift root whose repo `gh repo list` no
     longer shows (renamed, archived or deleted) reads `removed` instead.
   - **session**, nightly from observability: one per billable category
     (firewall, running AKS, a VM not deallocated, gateways, a non-Developer
@@ -226,6 +226,8 @@ reading as a failed deploy.
     posted.
   - **vuln-feed**, daily from observability: whether the vulnerability
     feed below posted.
+  - **delivery-feed**, daily from observability: whether the delivery feed
+    below posted.
 - **`Costs_CL`** holds cost per day, resource (`ResourceId`) and service,
   with the resource group read from the ID, which observability's
   `schedule-costs` reads from Cost Management and re-sends for the last
@@ -246,7 +248,13 @@ reading as a failed deploy.
   `ContainerAppConsoleLogs_CL`. The App is created by hand, outside
   Terraform (observability's README, first-time setup), and installed on
   every repo.
-- **Two platform alerts read it** (azure-container-apps): `ops_event_bad` on
+- **`Delivery_CL`** holds what each repo shipped in the last 90 days, and the
+  critical and high vulnerabilities it fixed, as a daily snapshot from
+  observability's `schedule-delivery`. It reads commits, release tags and
+  alerts as the same GitHub App, and readers take the newest finished run,
+  as above. obsview's Delivery view joins it with `Deployments_CL`, so an
+  app's change counts as shipped once a successful deploy includes it.
+- **Two platform alerts read `OpsEvents_CL`** (azure-container-apps): `ops_event_bad` on
   the latest bad row per check, and `ops_events_silent` when the table is
   quiet for two days, which catches a dead emitter. Two days because every
   emitter is daily and **GitHub starts scheduled runs 5–8 hours late**
@@ -254,7 +262,7 @@ reading as a failed deploy.
   should need a schedule to fire on time, or more than daily. A repo whose identity
   lacks `send_events` skips its row with a notice, and so goes unwatched.
 - **obsview** ([observability](https://github.com/jay-withers/observability)),
-  which replaced Grafana, reads all four tables. Its Deployments view is
+  which replaced Grafana, reads all five tables. Its Deployments view is
   the queryable form of this history.
 - **Spend has three alarms, none of which stops anything:** the platform's
   `ops_event_bad` on a `running` session row, azure-landingzone governance's
