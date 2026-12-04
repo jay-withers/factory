@@ -29,7 +29,8 @@ Sign in at `/login` with the passcode `local`. Stop the app with
 `kill -KILL -- -<pid>`: killing only `make` leaves the server running, and
 `dotnet watch` ignores gentler signals. The Makefile and CLAUDE.md cover anything a repo does differently. market-agent has no
 `make run`, so report it as not covered. Each Bash call is a new shell, so set
-the variables again in any later call that starts the app.
+the variables again in any later call that starts the app, `D` included: other
+agents share the scratchpad, so never unpack into a folder you didn't just make.
 
 If the app won't start, report that and stop. Don't review from the source.
 
@@ -47,6 +48,12 @@ screenshots at 390 and 1280 pixels wide, then open each one with Read:
 
 In the worktree, `git diff origin/HEAD...` plus `git diff HEAD` tells you which
 pages changed.
+
+**A look at a whole app** (the lead names no change) covers every page reachable
+from the home page, its forms and its empty states. Save forms with blank,
+half-filled and unusual values, then check what was really kept: input dropped or
+overwritten behind a "Saved" was the worst problem in health, finances and career.
+Rank the defects by how much they get in the user's way.
 
 ## 3. Judge it
 
@@ -75,7 +82,7 @@ a Garmin sync, an AI insight). Stop the app when you finish.
 1. **Defects**: something is broken, unreadable, misleading or goes against a
    stated preference. Each with the page, width, screenshot path, what's wrong
    and the fix. Say which were there before this change.
-2. **Suggestions**: at most three, each a line. Taste goes here, never in
+2. **Suggestions**: at most three (five for a whole app), each a line. Taste goes here, never in
    defects.
 3. **What you looked at**: pages and widths, and anything you couldn't reach.
 

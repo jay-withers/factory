@@ -131,8 +131,7 @@ there is no general reviewer persona.
      copy of the files, so it can run beside the tester. Its defects join the same batch
      of fixes; its suggestions never block, and go under **Decisions for
      you** if they're worth the user's time. Run it again at most once, and
-     only if the fixes changed the layout. It is on trial: say in the report
-     what it found that nothing else did.
+     only if the fixes changed the layout.
    While they run, check the estate rules yourself, since no persona does:
    the diff follows the repo's CLAUDE.md and README conventions and breaches
    nothing in its `## Decisions not to re-litigate`; a change to repo shape
