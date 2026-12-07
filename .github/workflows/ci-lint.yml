@@ -9,4 +9,4 @@ permissions:
 
 jobs:
   pre-commit:
-    uses: jay-withers/workflows/.github/workflows/pre-commit.yml@73c1fb3b11b7b4dbe0be97826911b69484a5b1c4 # v1.41.1
+    uses: jay-withers/workflows/.github/workflows/pre-commit.yml@724fd624a4482148fc6273ca51ae41b7ae107b4c # v1.42.4
