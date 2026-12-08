@@ -33,14 +33,13 @@ stderr to Claude; exit 0 allows it.
 import json
 import os
 import re
-import shlex
 import sys
 
 COMMITTERS = {"developer"}
 
-OPERATOR_CHARS = set(";&|()<>\n")
-SEPARATORS = set(";|\n()")
 SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
+# Shell words that can come before a command in the same simple command.
+KEYWORDS = {"if", "then", "elif", "else", "while", "until", "do", "!", "{", "}", "fi", "done"}
 
 # gh <group> <sub>: the subcommands that write, or for groups where nearly
 # everything writes, the only ones allowed (anything else in them is blocked).
@@ -102,57 +101,187 @@ WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 LOCAL_URL = re.compile(r"^(?:[a-z]+://)?(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:[/?#]|$)", re.I)
 
 
-def tokens(command: str) -> list[str]:
-    """Shell words and operator tokens; newlines kept as separators."""
-    lex = shlex.shlex(command, posix=True, punctuation_chars="".join(OPERATOR_CHARS))
-    lex.whitespace = " \t\r"
-    lex.whitespace_split = True
-    lex.commenters = ""
-    try:
-        return list(lex)
-    except ValueError:  # unbalanced quotes: drop them, which errs towards blocking
-        return tokens(re.sub(r"[\"']", " ", command))
+class ParseError(Exception):
+    pass
 
 
-def segments(command: str) -> list[list[str]]:
-    """Simple commands, split on ; & && || | newlines and parentheses."""
-    out, current, comment = [], [], False
-    for tok in tokens(command):
-        operator = set(tok) <= OPERATOR_CHARS  # a quoted word may hold these chars too
-        if operator and (tok in ("&", "&&") or set(tok) & SEPARATORS):
-            if current:
-                out.append(current)
-            current, comment = [], False
-        elif comment or tok.startswith("#"):
-            comment = True  # a shell comment, up to the next separator
-        else:
-            current.append(tok)
-    if current:
-        out.append(current)
-    return out
+class Lexer:
+    """Enough of the shell grammar to find every simple command a line runs.
 
+    Quotes, backslashes and `\\<newline>` continuations are undone; `#` starts
+    a comment only at the start of an unquoted word; heredoc bodies are data,
+    not commands (an unquoted one still runs its `$(...)`); `$(...)`, `<(...)`
+    and backticks outside single quotes are lexed as commands of their own.
+    """
 
-def substitutions(command: str) -> list[str]:
-    """Bodies of $(...) and `...` in the raw command, quoted or not."""
-    found = re.findall(r"`([^`]*)`", command)
-    start = command.find("$(")
-    while start != -1:
-        depth, i = 1, start + 2
-        while i < len(command) and depth:
-            depth += {"(": 1, ")": -1}.get(command[i], 0)
-            i += 1
-        found.append(command[start + 2 : i - 1 if depth == 0 else i])
-        start = command.find("$(", start + 2)
-    return found
+    def __init__(self, text: str):
+        self.text, self.i = text, 0
+        self.segments: list[list[str]] = []  # the simple commands, in order
+        self.subs: list[list[str]] = []  # commands inside substitutions
+        self.heredocs: list[tuple[str, bool, bool]] = []  # waiting for the next newline
+
+    def parse(self, until_paren: bool = False) -> "Lexer":
+        t, words, buf, in_word, depth = self.text, [], [], False, 0
+
+        def end_word():
+            nonlocal buf, in_word
+            if in_word:
+                words.append("".join(buf))
+            buf, in_word = [], False
+
+        def end_segment():
+            nonlocal words
+            end_word()
+            if words:
+                self.segments.append(words)
+            words = []
+
+        while self.i < len(t):
+            c, i = t[self.i], self.i
+            if c == "\\":
+                if t.startswith("\n", i + 1) or t.startswith("\r\n", i + 1):
+                    self.i += 2 if t[i + 1] == "\n" else 3
+                    continue
+                buf.append(t[i + 1 : i + 2] or "\\")
+                in_word, self.i = True, i + 2
+            elif c == "'":
+                end = t.find("'", i + 1)
+                if end == -1:
+                    raise ParseError("an unterminated quote")
+                buf.append(t[i + 1 : end])
+                in_word, self.i = True, end + 1
+            elif c == '"':
+                self.i += 1
+                self.double_quoted(buf)
+                in_word = True
+            elif c == "$" and t.startswith("(", i + 1):
+                buf.append(self.substitution(i + 2))
+                in_word = True
+            elif c == "`":
+                buf.append(self.backticks(i + 1))
+                in_word = True
+            elif c == "#" and not in_word:
+                end = t.find("\n", i)
+                self.i = len(t) if end == -1 else end
+            elif c in " \t\r":
+                end_word()
+                self.i += 1
+            elif c == "\n":
+                end_segment()
+                self.i += 1
+                self.read_heredocs()
+            elif c in "<>" and t.startswith("(", i + 1):
+                end_word()
+                self.substitution(i + 2)
+            elif t.startswith("<<", i) and not t.startswith("<<<", i):
+                end_word()
+                self.i += 2
+                self.heredoc_start()
+            elif c in "<>" or t.startswith("&>", i):
+                end_word()
+                op = re.match(r"&>>?|<<<|>>|<>|>&|<&|>\||[<>]", t[i:]).group()
+                words.append(op)
+                self.i += len(op)
+            elif c == ")" and until_paren and depth == 0:
+                end_segment()
+                self.i += 1
+                return self
+            elif c in ";&|()":
+                depth += {"(": 1, ")": -1}.get(c, 0)
+                end_segment()
+                self.i += 1
+            else:
+                buf.append(c)
+                in_word, self.i = True, i + 1
+        if until_paren:
+            raise ParseError("an unterminated $(")
+        end_segment()
+        return self
+
+    def substitution(self, start: int) -> str:
+        """Lex a $( or <( body from `start` to its `)`; returns the raw text."""
+        inner = Lexer(self.text)
+        inner.i = start
+        inner.parse(until_paren=True)
+        self.subs += inner.segments + inner.subs
+        raw, self.i = self.text[start - 2 : inner.i], inner.i
+        return raw
+
+    def backticks(self, start: int) -> str:
+        end = start
+        while end < len(self.text) and self.text[end] != "`":
+            end += 2 if self.text[end] == "\\" else 1
+        if end >= len(self.text):
+            raise ParseError("an unterminated backtick")
+        inner = Lexer(self.text[start:end]).parse()
+        self.subs += inner.segments + inner.subs
+        self.i = end + 1
+        return self.text[start - 1 : end + 1]
+
+    def double_quoted(self, buf: list[str], closing: bool = True) -> None:
+        """From just inside a double quote to past its end (or to the end of
+        the text, for an unquoted heredoc body)."""
+        t = self.text
+        while self.i < len(t):
+            c, i = t[self.i], self.i
+            if c == "\\" and t[i + 1 : i + 2] in ("$", "`", '"', "\\", "\n"):
+                buf.append(t[i + 1] if t[i + 1] != "\n" else "")
+                self.i += 2
+            elif c == '"' and closing:
+                self.i += 1
+                return
+            elif c == "$" and t.startswith("(", i + 1):
+                buf.append(self.substitution(i + 2))
+            elif c == "`":
+                buf.append(self.backticks(i + 1))
+            else:
+                buf.append(c)
+                self.i += 1
+        if closing:
+            raise ParseError("an unterminated quote")
+
+    def heredoc_start(self) -> None:
+        t = self.text
+        strip = t.startswith("-", self.i)
+        self.i += strip
+        while self.i < len(t) and t[self.i] in " \t":
+            self.i += 1
+        m = re.match(r"""(?:[^\s;&|()<>'"\\]|\\.|'[^']*'|"[^"]*")+""", t[self.i :])
+        if not m:
+            raise ParseError("a heredoc without a delimiter")
+        raw = m.group()
+        self.heredocs.append((re.sub(r"""['"\\]""", "", raw), raw != re.sub(r"""['"\\]""", "", raw), strip))
+        self.i += len(raw)
+
+    def read_heredocs(self) -> None:
+        t = self.text
+        for delimiter, quoted, strip in self.heredocs:
+            start = self.i
+            while self.i < len(t):
+                end = t.find("\n", self.i)
+                end = len(t) if end == -1 else end
+                line = t[self.i : end].rstrip("\r")
+                self.i = end + 1
+                if (line.lstrip("\t") if strip else line) == delimiter:
+                    break
+            if not quoted:
+                body = Lexer(t[start : self.i])
+                body.double_quoted([], closing=False)
+                self.subs += body.subs
+        self.heredocs = []
 
 
 def check_command(command: str, persona: str, cwd: str = "") -> str | None:
     """Why a Bash command is blocked for this persona, or None to allow it."""
     cwd = cwd or os.getcwd()
-    for inner in substitutions(command):
-        if reason := check_command(inner, persona, cwd):
+    try:
+        lexer = Lexer(command).parse()
+    except ParseError as err:
+        return f"the hook can't read {err} here; write the command more plainly"
+    for words in lexer.subs:
+        if reason := check_words(words, persona, cwd):
             return reason
-    for words in segments(command):
+    for words in lexer.segments:
         if words[0] == "cd" and len(words) > 1:
             cwd = resolve(words[1], cwd)
         if reason := check_words(words, persona, cwd):
@@ -161,8 +290,9 @@ def check_command(command: str, persona: str, cwd: str = "") -> str | None:
 
 
 def check_words(words: list[str], persona: str, cwd: str) -> str | None:
-    for word in words:
-        if " " not in word and secret_path(word, cwd):
+    message = commit_message(words)
+    for i, word in enumerate(words):
+        if i not in message and " " not in word and secret_path(word, cwd):
             return f"`{word}` is a credentials path"
     words = unwrap(words)
     if words is None:
@@ -194,6 +324,23 @@ def check_words(words: list[str], persona: str, cwd: str) -> str | None:
     return None
 
 
+def commit_message(words: list[str]) -> set[int]:
+    """Indexes of a `git commit` message or message file: text, not paths."""
+    command = unwrap(words) or []
+    if not command or os.path.basename(command[0]) != "git":
+        return set()
+    if next(iter(positionals(command[1:], GIT_FLAGS_WITH_VALUE)), None) != "commit":
+        return set()
+    offset = len(words) - len(command)
+    found = set()
+    for i, word in enumerate(command):
+        if word in ("-m", "--message", "-F", "--file"):
+            found.add(offset + i + 1)
+        elif re.match(r"-[mF].|--(?:message|file)=", word):
+            found.add(offset + i)
+    return found
+
+
 def unwrap(words: list[str]) -> list[str] | None:
     """The command behind assignments and wrappers like env, sudo, timeout.
 
@@ -202,7 +349,7 @@ def unwrap(words: list[str]) -> list[str] | None:
     words = list(words)
     while words:
         head = os.path.basename(words[0])
-        if re.match(r"[A-Za-z_][A-Za-z0-9_]*=", words[0]):
+        if head in KEYWORDS or re.match(r"[A-Za-z_][A-Za-z0-9_]*=", words[0]):
             words.pop(0)
         elif head == "env":
             words.pop(0)
@@ -342,8 +489,10 @@ def check_file_tool(tool: str, tool_input: dict, cwd: str) -> str | None:
     keys = {"Read": ("file_path",), "Grep": ("path", "glob"), "Glob": ("pattern", "path")}
     for key in keys.get(tool, ()):
         value = tool_input.get(key)
-        if not isinstance(value, str) or not value:
+        if value is None or value == "":
             continue
+        if not isinstance(value, str):
+            return f"the hook can't read a non-text `{key}`"
         if secret_path(value, cwd):
             return f"`{value}` is a credentials path"
         if env_file(value):
@@ -351,12 +500,20 @@ def check_file_tool(tool: str, tool_input: dict, cwd: str) -> str | None:
     return None
 
 
-def check(event: dict, persona: str) -> str | None:
+def check(event: object, persona: str) -> str | None:
+    """Why this tool call is blocked for the persona, or None to allow it."""
+    if not isinstance(event, dict):
+        return "the hook input isn't a JSON object"
     tool = event.get("tool_name", "")
     tool_input = event.get("tool_input") or {}
     cwd = event.get("cwd") or os.getcwd()
+    if not isinstance(tool_input, dict) or not isinstance(cwd, str):
+        return "the hook can't read this tool call"
     if tool == "Bash":
-        return check_command(tool_input.get("command", ""), persona, cwd)
+        command = tool_input.get("command") or ""
+        if not isinstance(command, str):
+            return "the hook can't read a non-text command"
+        return check_command(command, persona, cwd)
     return check_file_tool(tool, tool_input, cwd)
 
 
@@ -368,7 +525,10 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError:
         print("Blocked by persona-guard: unreadable hook input.", file=sys.stderr)
         return 2
-    reason = check(event, persona)
+    try:
+        reason = check(event, persona)
+    except Exception as err:  # a crash would exit 1, which lets the call run
+        reason = f"persona-guard error ({type(err).__name__}: {err})"
     if reason is None:
         return 0
     print(

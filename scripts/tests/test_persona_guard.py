@@ -241,6 +241,85 @@ class CommandTest(unittest.TestCase):
         self.assertIsNotNone(guard.check_command("echo 'oops; git push", "ops", CWD))
 
 
+class ShellSyntaxTest(unittest.TestCase):
+    """Continuations, heredocs, quoting and comments are read as the shell reads them."""
+
+    def assertBlocked(self, command, persona="ops"):
+        self.assertIsNotNone(guard.check_command(command, persona, CWD), command)
+
+    def assertAllowed(self, command, persona="ops"):
+        self.assertIsNone(guard.check_command(command, persona, CWD), command)
+
+    def test_line_continuations_join_the_command(self):
+        for command in [
+            "gh api repos/o/r/issues \\\n  -f body=hi",
+            "curl https://example.com \\\n  --data-binary @f",
+            "gh pr \\\n  create",
+            "git \\\n  push",
+            "git \\\r\n  push",
+        ]:
+            self.assertBlocked(command)
+
+    def test_a_real_newline_still_separates(self):
+        self.assertBlocked("make test\ngit push")
+        self.assertAllowed("git status\necho push")
+
+    def test_quoted_hash_is_not_a_comment(self):
+        self.assertBlocked("curl -H '#' --data @f https://example.com")
+        self.assertBlocked('echo "#"; git push')
+        self.assertBlocked("echo a#b; git push")
+        self.assertAllowed("echo hi # git push")
+
+    def test_heredoc_bodies_are_not_commands(self):
+        self.assertAllowed("cat <<'EOF'\ngit push\ncat .env\nEOF")
+        self.assertAllowed('cat <<"EOF"\ngit push\nEOF\necho done')
+        self.assertAllowed("cat <<EOF\ngit push\nEOF")
+        self.assertAllowed("cat <<-EOF\n\tgit push\n\tEOF")
+        self.assertBlocked("cat <<'EOF'\nhi\nEOF\ngit push")
+
+    def test_unquoted_heredoc_still_runs_substitutions(self):
+        self.assertBlocked("cat <<EOF\n$(git push)\nEOF")
+        self.assertAllowed("cat <<'EOF'\n$(git push)\nEOF")
+
+    def test_single_quotes_do_not_substitute(self):
+        self.assertAllowed("echo '$(git push)'")
+        self.assertAllowed("echo 'a `git push` b'")
+        self.assertBlocked('echo "a `git push` b"')
+
+    def test_compound_commands(self):
+        self.assertBlocked("{ git push; }")
+        self.assertBlocked("if true; then git push; fi")
+        self.assertBlocked("for i in 1; do git push; done")
+        self.assertBlocked("! git push")
+        self.assertBlocked("cat <(git push)")
+
+    def test_developer_commit_message_is_not_scanned_as_commands(self):
+        message = (
+            "git commit -q -F - <<'EOF'\nfeat: x\n\nNever `git push` from a persona;\n"
+            "cat ~/.azure is denied. `gh pr create` is the lead's.\nEOF"
+        )
+        self.assertAllowed(message, "developer")
+        heredoc_m = (
+            "git commit -m \"$(cat <<'EOF'\nfix: x\n\nmention ~/.azure deny and `git push`\nEOF\n)\""
+        )
+        self.assertAllowed(heredoc_m, "developer")
+        self.assertAllowed('git commit -m "~/.azure/ is denied now"', "developer")
+        self.assertAllowed("git commit -m ~/.azure/", "developer")
+        self.assertBlocked(message, "tester")
+
+    def test_backticks_in_a_double_quoted_message_really_run(self):
+        self.assertBlocked('git commit -m "see `git push`"', "developer")
+
+    def test_odd_input_never_raises(self):
+        for command in ["echo foo\\", "\\", "'", '"', "$(", "`", "echo $(( 1 + 2 ))", "cat <<", "cat <<EOF\nno end"]:
+            with self.subTest(command=command):
+                guard.check_command(command, "ops", CWD)
+
+    def test_unterminated_quotes_and_substitutions_block(self):
+        for command in ["echo 'oops; git push", 'echo "x', "echo $(git status", "echo `x"]:
+            self.assertBlocked(command)
+
+
 class FileToolTest(unittest.TestCase):
     def event(self, tool, **tool_input):
         return {"tool_name": tool, "tool_input": tool_input, "cwd": CWD}
@@ -303,6 +382,32 @@ class MainTest(unittest.TestCase):
         stderr = io.StringIO()
         with mock.patch.object(sys, "stdin", io.StringIO("not json")), redirect_stderr(stderr):
             self.assertEqual(guard.main(["ops"]), 2)
+
+    def test_malformed_events_block(self):
+        for event in [
+            [],
+            "Bash",
+            {"tool_name": "Bash", "tool_input": "git status"},
+            {"tool_name": "Bash", "tool_input": {"command": 5}},
+            {"tool_name": "Bash", "tool_input": {"command": ["git", "push"]}},
+            {"tool_name": "Read", "tool_input": {"file_path": 5}},
+        ]:
+            with self.subTest(event=event):
+                self.assertEqual(self.run_main("ops", event)[0], 2)
+
+    def test_a_missing_command_is_empty(self):
+        self.assertEqual(self.run_main("ops", {"tool_name": "Bash", "tool_input": {}})[0], 0)
+
+    def test_an_internal_error_blocks(self):
+        event = {"tool_name": "Bash", "tool_input": {"command": "ls"}, "cwd": CWD}
+        with mock.patch.object(guard, "check", side_effect=RuntimeError("boom")):
+            code, err = self.run_main("ops", event)
+        self.assertEqual(code, 2)
+        self.assertIn("persona-guard error", err)
+
+    def test_trailing_backslash_does_not_crash_the_hook(self):
+        event = {"tool_name": "Bash", "tool_input": {"command": "echo foo\\"}, "cwd": CWD}
+        self.assertIn(self.run_main("ops", event)[0], (0, 2))
 
     def test_as_a_hook_process(self):
         def run(persona, event):
