@@ -4,30 +4,39 @@
 Each persona in .claude/agents/ runs this on its Bash, Read, Grep and Glob
 calls. It blocks, for every persona:
 
-- acting on GitHub: `git push`, and the `gh` subcommands that write (PRs,
-  issues, releases, workflow runs, secrets, variables, repo settings, and
-  `gh api` with a non-GET method or a request body). Read-only `gh` (view,
-  list, diff, checks, status, `api` GET) stays allowed;
-- getting credentials: `gh auth` other than `status`, `git credential`, any
-  path into ~/.config/gh, ~/.azure, ~/.ssh or ~/.docker/config.json,
-  reading or sourcing a `.env` file, and dumping the environment
-  (`printenv`, bare `env`, bare `set`/`export`);
-- sending data out: curl/wget with a body or upload to anything but
-  localhost;
-- `git commit`, for every persona but `developer`. An unknown persona gets
-  the strictest rules.
+- acting on GitHub: `git push`, and any `gh` that isn't on the read-only
+  list (view, list, diff, checks, status, search, `secret`/`variable list`,
+  `api` GET with no body). Anything unknown is blocked;
+- getting credentials: `gh auth` other than `status` (and never with
+  `--show-token`), `git credential`, any path or glob into a credential
+  store (gh, gcloud, Azure, SSH, kube, Docker, Claude, git-credentials,
+  netrc, Terraform), a recursive search from a directory above one, reading
+  or sourcing a `.env` or `.env.*` other than `.env.example`,
+  `docker compose config`, and dumping the environment (`printenv`, bare
+  `env`, bare `set`/`export`);
+- sending data out: curl/wget to anything but localhost with a body, an
+  upload, or a `$var`/`$(...)` in its arguments;
+- for every persona but `developer`: `git commit` and the other commands
+  that change history (merge, rebase, reset, tag, stash, ...). An unknown
+  persona gets the strictest rules.
 
 This stops a confused or prompt-injected agent from doing those things by
 the obvious spellings, including inside `bash -c '...'`, `$(...)`, after
-`cd x &&`, behind `env X=1` and similar wrappers. It is not a defence
-against hostile code: `python -c`, a script file or an alias goes straight
-round it. Containing that is the Bash sandbox's job, not this hook's.
-Known gaps short of that: `grep -r` across a tree can still cross a `.env`,
-and `gh api graphql` is blocked even for queries, since they need `-f`.
+`cd x &&`, behind `env X=1`, `sudo` and similar wrappers. It is not a
+defence against hostile code: `python -c`, a script file or a git alias
+goes straight round it. Containing that is the Bash sandbox's job.
+
+Known gaps short of that:
+- the hook fails open if it can't run at all: a missing script or a broken
+  `python3` exits non-2, which Claude Code treats as "allow". Inside the
+  hook every error blocks;
+- `grep -r` across a project can still cross a `.env` (rg skips gitignored
+  files, grep doesn't);
+- `gh api graphql` is blocked even for queries, since they need `-f`.
 
 Quoted prose is not a command: `echo "never git push"` and
-`grep -rn "gh pr create" docs/` pass. Exit 2 blocks the call and shows
-stderr to Claude; exit 0 allows it.
+`grep -rn "gh pr create" docs/` pass, and heredoc bodies are data. Exit 2
+blocks the call and shows stderr to Claude; exit 0 allows it.
 """
 
 import json
