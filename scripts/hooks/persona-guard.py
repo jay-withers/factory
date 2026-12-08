@@ -131,7 +131,7 @@ LONG_VALUE = LONG_BODY | {
     "--request", "--method", "--header", "--output", "--user", "--user-agent",
     "--referer", "--cookie", "--cookie-jar", "--max-time", "--connect-timeout",
     "--write-out", "--proxy", "--resolve", "--cacert", "--cert", "--key",
-    "--config", "--range", "--retry", "--retry-delay", "--output-document",
+    "--config", "--range", "--retry", "--retry-delay", "--output-document", "--url",
 }
 # Short options that take a value; in a run like -sXPOST the rest is the value.
 SHORT_VALUE = {"curl": set("dFTXHouAebcmwxrKEyYzQCUt"), "wget": set("OoaeiBtTwQPlARDIXU")}
@@ -142,6 +142,16 @@ LOCAL_URL = re.compile(r"^(?:[a-z]+://)?(?:localhost|127\.0\.0\.1|\[::1\])(?::\d
 
 class ParseError(Exception):
     pass
+
+
+class Word(str):
+    """A shell word; `expands` if it holds an unquoted or double-quoted
+    `$var`, `${var}`, `$(...)` or backticks."""
+
+    expands = False
+
+
+VARIABLE = re.compile(r"\$[A-Za-z_0-9{@*#?$!]")
 
 
 class Lexer:
@@ -158,6 +168,7 @@ class Lexer:
         self.segments: list[list[str]] = []  # the simple commands, in order
         self.subs: list[list[str]] = []  # commands inside substitutions
         self.heredocs: list[tuple[str, bool, bool]] = []  # waiting for the next newline
+        self.expands = False  # the word being read expands something
 
     def parse(self, until_paren: bool = False) -> "Lexer":
         t, words, buf, in_word, depth = self.text, [], [], False, 0
@@ -165,8 +176,10 @@ class Lexer:
         def end_word():
             nonlocal buf, in_word
             if in_word:
-                words.append("".join(buf))
-            buf, in_word = [], False
+                word = Word("".join(buf))
+                word.expands = self.expands
+                words.append(word)
+            buf, in_word, self.expands = [], False, False
 
         def end_segment():
             nonlocal words
@@ -230,6 +243,7 @@ class Lexer:
                 end_segment()
                 self.i += 1
             else:
+                self.expands |= bool(VARIABLE.match(t, i))
                 buf.append(c)
                 in_word, self.i = True, i + 1
         if until_paren:
@@ -242,6 +256,7 @@ class Lexer:
         inner = Lexer(self.text)
         inner.i = start
         inner.parse(until_paren=True)
+        self.expands = True
         self.subs += inner.segments + inner.subs
         raw, self.i = self.text[start - 2 : inner.i], inner.i
         return raw
@@ -253,6 +268,7 @@ class Lexer:
         if end >= len(self.text):
             raise ParseError("an unterminated backtick")
         inner = Lexer(self.text[start:end]).parse()
+        self.expands = True
         self.subs += inner.segments + inner.subs
         self.i = end + 1
         return self.text[start - 1 : end + 1]
@@ -274,6 +290,7 @@ class Lexer:
             elif c == "`":
                 buf.append(self.backticks(i + 1))
             else:
+                self.expands |= bool(VARIABLE.match(t, i))
                 buf.append(c)
                 self.i += 1
         if closing:
@@ -491,8 +508,11 @@ def check_upload(name: str, args: list[str]) -> str | None:
                     break
         else:
             urls.append(arg)
-    if sending and (not urls or not all(LOCAL_URL.match(u) for u in urls)):
+    remote = not urls or not all(LOCAL_URL.match(u) for u in urls)
+    if remote and sending:
         return "sending data off this machine; only localhost is allowed"
+    if remote and any(getattr(a, "expands", False) for a in args):
+        return "a request off this machine with a variable or command in it can carry a secret out"
     return None
 
 
