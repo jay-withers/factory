@@ -4,6 +4,9 @@
 # default branch is reported and left alone - this never stashes, resets or
 # switches branches, so it can't lose work. Also writes CATALOG.md (gitignored),
 # which CLAUDE.md imports so Claude starts every session knowing the estate.
+# Where .claude/settings.local.json turns on Claude Code's Bash sandbox, it
+# then refreshes the sandbox's denyWrite list to cover every clone's git hooks
+# and config (scripts/sandbox-denies.py).
 #
 # Descriptions and topics come from GitHub, which Terraform in github-repos
 # sets from terraform.tfvars, so this list can't drift from that one.
@@ -83,5 +86,9 @@ done
          else "" end)
   ' <<<"$json"
 } >"$root/CATALOG.md"
+
+# Keep the Bash sandbox (if this machine turns it on) out of every clone's
+# .git/hooks and .git/config.
+"$root/scripts/sandbox-denies.py" "$root" || echo "! sandbox denies not updated"
 
 echo "Synced $(jq 'length' <<<"$json") repos; catalogue written to CATALOG.md"
