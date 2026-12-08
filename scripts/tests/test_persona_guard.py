@@ -529,6 +529,45 @@ class ExpansionExfilTest(unittest.TestCase):
                 self.assertIsNone(guard.check_command(command, "ops", CWD))
 
 
+class HistoryTest(unittest.TestCase):
+    """Only the developer changes branches, tags, stashes or refs."""
+
+    CHANGES = [
+        "git merge feat/x",
+        "git rebase main",
+        "git cherry-pick abc123",
+        "git revert abc123",
+        "git am fix.patch",
+        "git commit-tree HEAD^{tree}",
+        "git tag v1.0.0",
+        "git tag -a v1 -m x",
+        "git stash",
+        "git stash push -m wip",
+        "git stash pop",
+        "git stash apply",
+        "git stash drop",
+        "git reset --hard HEAD~1",
+        "git update-ref refs/heads/x HEAD",
+        "git -C ../app rebase main",
+    ]
+
+    def test_non_developers_cannot_change_history(self):
+        for persona in ("tester", "ux", "ops", "security", "nobody"):
+            for command in self.CHANGES:
+                with self.subTest(persona=persona, command=command):
+                    self.assertIsNotNone(guard.check_command(command, persona, CWD))
+
+    def test_the_developer_can(self):
+        for command in self.CHANGES:
+            with self.subTest(command=command):
+                self.assertIsNone(guard.check_command(command, "developer", CWD))
+
+    def test_listing_is_not_changing(self):
+        for command in ["git tag", "git tag -l", "git tag --list 'v*'", "git stash list", "git stash show -p"]:
+            with self.subTest(command=command):
+                self.assertIsNone(guard.check_command(command, "tester", CWD))
+
+
 class FileToolTest(unittest.TestCase):
     def event(self, tool, **tool_input):
         return {"tool_name": tool, "tool_input": tool_input, "cwd": CWD}

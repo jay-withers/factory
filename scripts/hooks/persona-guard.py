@@ -440,9 +440,25 @@ def check_git(args: list[str], persona: str) -> str | None:
         return f"`git {sub}` acts on the remote; the lead ships"
     if sub and sub.startswith("credential"):
         return "`git credential` hands out stored credentials"
-    if sub == "commit" and persona not in COMMITTERS:
-        return f"the {persona or 'unknown'} persona doesn't commit; only the developer does"
+    if persona not in COMMITTERS and changes_history(sub, args):
+        return f"the {persona or 'unknown'} persona doesn't commit or change history; only the developer does"
     return None
+
+
+def changes_history(sub: str | None, args: list[str]) -> bool:
+    """`git <sub>` makes commits or moves branches, tags, stashes or refs."""
+    if sub in ("commit", "merge", "rebase", "cherry-pick", "revert", "am", "commit-tree", "reset", "update-ref"):
+        return True
+    rest = args[args.index(sub) + 1 :] if sub in args else []
+    if sub == "tag":
+        listing = {"-l", "--list"} & set(rest) or not any(
+            not a.startswith("-") or a in ("-d", "--delete", "-a", "-s", "-f", "-m", "-F") for a in rest
+        )
+        return not listing
+    if sub == "stash":
+        action = next((a for a in rest if not a.startswith("-")), "push")
+        return action not in ("list", "show")
+    return False
 
 
 def check_gh(args: list[str]) -> str | None:
