@@ -39,9 +39,11 @@ CI = textwrap.dedent(
         runs-on: ubuntu-24.04
         timeout-minutes: 5
         steps:
+          - uses: actions/checkout@{SHA} # v6.0.1
           - run: true
     """
 )
+DIGEST = "sha256:" + "a" * 64
 
 
 def write(path: Path, text: str | bytes) -> None:
@@ -303,6 +305,192 @@ class AppTest(unittest.TestCase):
             repo = clean_repo(Path(tmp))
             write(repo / ".github/workflows/cd-publish.yml", CI)
             self.assertEqual(check.check_app(repo), [])
+
+
+class ActionPinTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.repo = clean_repo(Path(self.tmp.name))
+        self.ci = self.repo / ".github" / "workflows" / "ci-pre-commit.yml"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def findings(self):
+        return check.check_repo(self.repo, COMMITLINT, TF_SCRIPT)
+
+    def test_action_by_tag_is_reported_with_file_and_line(self):
+        write(self.ci, CI.replace(f"actions/checkout@{SHA} # v6.0.1", "actions/checkout@v6"))
+        self.assertEqual(self.findings(), [(
+            "action-pin", ".github/workflows/ci-pre-commit.yml:16: actions/checkout@v6 is not a SHA with its tag as a comment")])
+
+    def test_action_sha_without_tag_comment(self):
+        write(self.ci, CI.replace(" # v6.0.1", ""))
+        self.assertEqual(rules(self.findings()), {"action-pin"})
+
+    def test_external_reusable_workflow_by_branch(self):
+        write(self.ci, CI.replace(f"actions/checkout@{SHA} # v6.0.1", "octo/shared/.github/workflows/x.yml@main"))
+        self.assertEqual(rules(self.findings()), {"action-pin"})
+
+    def test_local_digest_and_expression_uses_are_fine(self):
+        steps = (
+            "          - uses: ./.github/actions/setup\n"
+            "          - uses: docker://alpine:3.24@" + DIGEST + "\n"
+            "          - uses: ${{ inputs.action }}\n"
+            "      local:\n"
+            "        uses: ./.github/workflows/ci-other.yml\n"
+            "      same-commit:\n"
+            "        uses: $/.github/workflows/stages.yml\n"
+        )
+        write(self.ci, CI + steps)
+        self.assertEqual(self.findings(), [])
+
+    def test_docker_action_by_tag(self):
+        write(self.ci, CI.replace(f"actions/checkout@{SHA} # v6.0.1", "docker://alpine:3.24"))
+        self.assertEqual(rules(self.findings()), {"action-pin"})
+
+    def test_quoted_uses_by_tag(self):
+        write(self.ci, CI.replace(f"actions/checkout@{SHA} # v6.0.1", "'actions/checkout@v6'"))
+        self.assertEqual(rules(self.findings()), {"action-pin"})
+
+    def test_composite_action_is_checked(self):
+        write(self.repo / ".github/actions/setup/action.yaml",
+              "runs:\n  using: composite\n  steps:\n    - uses: jdx/mise-action@v5\n")
+        self.assertEqual(self.findings(), [(
+            "action-pin", ".github/actions/setup/action.yaml:4: jdx/mise-action@v5 is not a SHA with its tag as a comment")])
+
+    def test_shared_workflows_by_tag_reported_once_as_workflow_pin(self):
+        write(self.ci, CI.replace(f"@{SHA} # v1.39.0", "@v1.39.0"))
+        self.assertEqual([r for r, _ in self.findings()], ["workflow-pin"])
+
+
+class DockerPinTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.repo = clean_repo(Path(self.tmp.name))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def findings(self):
+        return check.check_repo(self.repo, COMMITLINT, TF_SCRIPT)
+
+    def test_from_by_tag_is_reported_with_file_and_line(self):
+        write(self.repo / "Dockerfile", "# syntax\nFROM python:3.15-slim\n")
+        self.assertEqual(self.findings(), [(
+            "docker-pin", "Dockerfile:2: FROM python:3.15-slim is not pinned by digest (@sha256:)")])
+
+    def test_digest_scratch_stage_and_platform_are_fine(self):
+        write(self.repo / "Dockerfile", textwrap.dedent(f"""\
+            FROM --platform=$BUILDPLATFORM golang:1.27@{DIGEST} AS Build
+            FROM scratch AS empty
+            from build as again
+            FROM --platform=linux/amd64 again
+            """))
+        self.assertEqual(self.findings(), [])
+
+    def test_platform_flag_does_not_hide_a_tag(self):
+        write(self.repo / "Dockerfile", "FROM --platform=linux/amd64 alpine:3.24 AS base\n")
+        self.assertEqual(rules(self.findings()), {"docker-pin"})
+
+    def test_arg_with_pinned_default_is_fine(self):
+        write(self.repo / "Dockerfile", textwrap.dedent(f"""\
+            ARG BASE_IMAGE="ghcr.io/x/python-app:latest@{DIGEST}"
+            ARG OTHER=alpine@{DIGEST}
+            FROM ${{BASE_IMAGE}}
+            FROM $OTHER
+            """))
+        self.assertEqual(self.findings(), [])
+
+    def test_arg_unpinned_or_without_default(self):
+        write(self.repo / "Dockerfile", textwrap.dedent("""\
+            ARG BASE_IMAGE="ghcr.io/x/python-app:latest"
+            ARG FREE
+            FROM ${BASE_IMAGE}
+            FROM $FREE
+            FROM ghcr.io/x/app:${FREE}
+            """))
+        found = self.findings()
+        self.assertEqual(rules(found), {"docker-pin"})
+        self.assertEqual(len(found), 3)
+
+    def test_every_dockerfile_name_but_not_dependencies(self):
+        for name in ("images/a/Dockerfile", "Dockerfile.dev", "app.Dockerfile"):
+            write(self.repo / name, "FROM alpine:3.24\n")
+        for name in ("node_modules/x/Dockerfile", "terraform/.terraform/modules/m/Dockerfile", "Dockerfile.md"):
+            write(self.repo / name, "FROM alpine:3.24\n")
+        found = [d.split(":")[0] for _, d in self.findings()]
+        self.assertEqual(sorted(found), ["Dockerfile.dev", "app.Dockerfile", "images/a/Dockerfile"])
+
+
+class TerraformModulePinTest(unittest.TestCase):
+    GIT = "git::https://github.com/Azure/terraform-azurerm-avm-res-x.git?ref=" + SHA
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.repo = clean_repo(Path(self.tmp.name))
+        self.main = self.repo / "terraform" / "main.tf"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def findings(self):
+        return check.check_repo(self.repo, COMMITLINT, TF_SCRIPT)
+
+    def module(self, source_line):
+        return f'resource "x" "y" {{\n  source = "not-a-module"\n}}\n\nmodule "m" {{\n  {source_line}\n  name = "x"\n}}\n'
+
+    def test_registry_source_is_reported_with_file_and_line(self):
+        write(self.main, self.module('source  = "Azure/naming/azurerm"\n  version = "~> 0.4"'))
+        self.assertEqual(self.findings(), [(
+            "tf-module-pin", "terraform/main.tf:6: module source Azure/naming/azurerm is not git::https://github.com/<owner>/<repo>")])
+
+    def test_git_source_pinned_with_tag_and_local_sources_are_fine(self):
+        write(self.main, self.module(f'source = "{self.GIT}" # v0.4.1'))
+        write(self.repo / "terraform/sub.tf", self.module(
+            f'source = "{self.GIT.replace(".git?", ".git//modules/sub?")}" #v1.0.0'))
+        write(self.repo / "terraform/local.tf", 'module "a" {\n  source = "./modules/a"\n}\nmodule "b" { source = "../b" }\n')
+        self.assertEqual(self.findings(), [])
+
+    def test_git_source_by_tag_or_without_comment(self):
+        write(self.main, self.module(f'source = "{self.GIT[:-40]}v0.4.1"'))
+        write(self.repo / "terraform/sub.tf", self.module(f'source = "{self.GIT}"'))
+        found = self.findings()
+        self.assertEqual(rules(found), {"tf-module-pin"})
+        self.assertEqual(len(found), 2)
+
+    def test_only_the_form_renovate_moves(self):
+        cases = {
+            "another host": (f'source = "{self.GIT.replace("github.com", "gitlab.com")}" # v1.0.0', "is not git::https://github.com/<owner>/<repo>"),
+            "extra query": (f'source = "{self.GIT.replace("?ref=", "?depth=1&ref=")}" # v1.0.0', "is not pinned by ?ref=<40-hex SHA> alone"),
+            "upper-case SHA": (f'source = "{self.GIT.upper().replace("GIT::HTTPS://GITHUB.COM", "git::https://github.com")}" # v1.0.0', "is not pinned by ?ref=<40-hex SHA> alone"),
+            "comment not a version": (f'source = "{self.GIT}" # pinned', "has no `# <version>` comment on its line"),
+        }
+        for name, (line, reason) in cases.items():
+            write(self.main, self.module(line))
+            found = self.findings()
+            self.assertEqual(len(found), 1, name)
+            self.assertTrue(found[0][1].endswith(reason), (name, found))
+
+    def test_git_source_with_a_version_argument(self):
+        write(self.main, self.module(f'source  = "{self.GIT}" # v0.4.1\n  version = "0.4.1"'))
+        self.assertEqual(self.findings(), [(
+            "tf-module-pin", "terraform/main.tf:7: a git module source takes no version argument")])
+
+    def test_checkov_skip_of_ckv_tf_1(self):
+        body = f'source = "{self.GIT}" # v0.4.1'
+        write(self.main, self.module("# checkov:skip=CKV_TF_1: pinned by semver\n  " + body))
+        write(self.repo / "terraform/sub.tf", self.module("#checkov:skip=CKV_TF_1:why\n  " + body))
+        found = self.findings()
+        self.assertEqual(found, [
+            ("tf-module-pin", "terraform/main.tf:6: checkov:skip=CKV_TF_1 turns off the module pin check"),
+            ("tf-module-pin", "terraform/sub.tf:6: checkov:skip=CKV_TF_1 turns off the module pin check"),
+        ])
+
+    def test_other_checkov_skips_and_dot_terraform_are_ignored(self):
+        write(self.main, self.module('# checkov:skip=CKV_TF_2: no\n  source = "./m"'))
+        write(self.repo / "terraform/.terraform/modules/n/main.tf", self.module('source = "Azure/naming/azurerm"'))
+        self.assertEqual(self.findings(), [])
 
 
 class MainTest(unittest.TestCase):

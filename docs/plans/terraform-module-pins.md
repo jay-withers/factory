@@ -74,7 +74,7 @@ None.
 | 3 | career, health, finances, security-testing, repo-agent, azure-container-apps, github-repos, template-repo-terraform-root, azure-landingzone | Same, one PR each | 1, 2 | | |
 | 4 | renovate | Custom manager for SHA-pinned Terraform git modules | 4 | | |
 | 5 | azure-landingzone | AVM calls pinned by SHA, `CKV_TF_1` back on | 3 | | |
-| 6 | factory | repo-standard rule and `standard-check.py` | 5 | | |
+| 6 | factory | repo-standard rules and `standard-check.py`: `tf-module-pin` (registry source, git source not in the custom manager's form, `version` on a git source, `CKV_TF_1` skip), plus `action-pin` and `docker-pin` so every other reference stays content-pinned too | 5 | | |
 
 Every Terraform PR's plan has to show criterion 2 before it merges. Each
 merge opens a `terraform-pending` issue (the destroyed `random_string`s
