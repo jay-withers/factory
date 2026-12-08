@@ -413,7 +413,8 @@ github-repos.
 ## Renovate
 
 Shared preset: [jay-withers/renovate](https://github.com/jay-withers/renovate).
-It auto-merges everything, majors included (Node's apart), once required
+It auto-merges everything, majors included (Node's apart, and Terraform
+providers and modules while the HashiCorp freeze below lasts), once required
 checks pass, in a batch on Mondays, and only for releases at least 3 days old. What a merged
 update then does:
 
@@ -421,6 +422,7 @@ update then does:
 | --- | --- |
 | Python deps (`uv.lock`), base-image digest | build + deploy; build + `deploy-pending` if a package rose a major (a minor, below 1.0) |
 | Terraform providers (`versions.tf` + `.terraform.lock.hcl`) | plan; a `terraform-pending` issue if it changes anything, applied when you run cd-terraform |
+| **HashiCorp freeze** (since 2026-12-08): every `hashicorp/*` provider, mise's `terraform`, `hashicorp/setup-terraform`, Terraform lock-file maintenance | never raised, and other Terraform providers and modules open PRs that don't auto-merge: HashiCorp's GitHub organization was breached on 5 December 2026, exposing release-signing keys and a Terraform Registry token. Check each provider or module PR against its own GitHub tag before merging. Lift it in renovate's terraform preset once HashiCorp confirms credential rotation, and take a HashiCorp release published after 5 December only once its tag, changelog and announcement match |
 | GitHub Actions, pre-commit hooks, shared workflow pins | tag only |
 | mise tools (`mise.toml` + `mise.lock`) | tag only; CI already ran on the new versions |
 | Python base-image **minor** (3.14 → 3.15), or Python's in `mise.toml` | never auto-merged; review it, and move both together so CI tests the interpreter that ships |
