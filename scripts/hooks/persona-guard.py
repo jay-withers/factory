@@ -62,6 +62,7 @@ WRAPPERS = {
     "stdbuf": {"-i", "--input", "-o", "--output", "-e", "--error"},
     "command": set(), "builtin": set(), "exec": {"-a"}, "nohup": set(), "time": set(),
 }
+REDIRECTS = {"<", ">", ">>", "<>", ">&", "<&", ">|", "&>", "&>>", "<<<"}
 # Shell words that can come before a command in the same simple command.
 KEYWORDS = {"if", "then", "elif", "else", "while", "until", "do", "!", "{", "}", "fi", "done"}
 
@@ -393,6 +394,8 @@ def check_words(words: list[str], persona: str, cwd: str) -> str | None:
         for i, arg in enumerate(args[:-1]):
             if re.fullmatch(r"-[a-z]*c[a-z]*", arg):
                 return check_command(args[i + 1], persona, cwd)
+        if reads_stdin(args):
+            return f"`{name}` reading commands from stdin can't be checked; pass a script file or -c"
         return None
     if name == "printenv" or (name in ("set", "export") and args in ([], ["-p"])):
         return "dumping the environment shows its secrets"
@@ -415,6 +418,24 @@ def check_words(words: list[str], persona: str, cwd: str) -> str | None:
     if "<" in words and any(env_file(words[i + 1]) for i, w in enumerate(words[:-1]) if w == "<"):
         return "`.env` files hold secrets"
     return None
+
+
+def reads_stdin(args: list[str]) -> bool:
+    """A shell with no -c runs stdin unless given a script, and always with -s."""
+    skip = False
+    for arg in args:
+        if skip:
+            skip = False
+        elif arg in ("-o", "+o", "-O", "+O", "--rcfile", "--init-file") or arg in REDIRECTS:
+            skip = True  # its value, or the redirect's target
+        elif arg == "--":
+            continue
+        elif arg.startswith(("-", "+")):
+            if re.fullmatch(r"-[a-zA-Z]*s[a-zA-Z]*", arg):
+                return True
+        else:
+            return False  # the script
+    return True
 
 
 def commit_message(words: list[str]) -> set[int]:

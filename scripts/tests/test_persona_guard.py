@@ -575,6 +575,23 @@ class FinalRoundTest(unittest.TestCase):
     def assertAllowed(self, command, persona="ops"):
         self.assertIsNone(guard.check_command(command, persona, CWD), command)
 
+    def test_a_shell_reading_stdin_is_blocked(self):
+        for command in [
+            "echo 'git push origin HEAD' | bash",
+            "echo 'git push' | sh -e",
+            "bash -s < x.sh",
+            "bash -s -- arg",
+            "bash <<'EOF'\ngit push\nEOF",
+            "zsh <<< 'git push'",
+            "sudo -u root bash < x.sh",
+            "cat x | env FOO=1 dash",
+        ]:
+            with self.subTest(command=command):
+                self.assertBlocked(command)
+        for command in ["bash script.sh", "bash -e scripts/verify.sh x", "sh -x ./run.sh < input.txt", "make test"]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
+
     def test_arithmetic_shift_is_not_a_heredoc(self):
         self.assertBlocked("echo $((1<<4))\ngit push")
         self.assertBlocked("((x = 1 << 4))\ngit push")
