@@ -22,6 +22,8 @@ the obvious spellings, including inside `bash -c '...'`, `$(...)`, after
 `cd x &&`, behind `env X=1` and similar wrappers. It is not a defence
 against hostile code: `python -c`, a script file or an alias goes straight
 round it. Containing that is the Bash sandbox's job, not this hook's.
+Known gaps short of that: `grep -r` across a tree can still cross a `.env`,
+and `gh api graphql` is blocked even for queries, since they need `-f`.
 
 Quoted prose is not a command: `echo "never git push"` and
 `grep -rn "gh pr create" docs/` pass. Exit 2 blocks the call and shows
@@ -233,7 +235,7 @@ def unwrap(words: list[str]) -> list[str] | None:
 
 
 def check_git(args: list[str], persona: str) -> str | None:
-    sub = first_positional(args, GIT_FLAGS_WITH_VALUE)
+    sub = next(iter(positionals(args, GIT_FLAGS_WITH_VALUE)), None)
     if sub in ("push", "send-email"):
         return f"`git {sub}` acts on the remote; the lead ships"
     if sub and sub.startswith("credential"):
@@ -308,11 +310,6 @@ def check_upload(name: str, args: list[str]) -> str | None:
     if sending and (not urls or not all(LOCAL_URL.match(u) for u in urls)):
         return "sending data off this machine; only localhost is allowed"
     return None
-
-
-def first_positional(args: list[str], flags_with_value: set[str]) -> str | None:
-    found = positionals(args, flags_with_value)
-    return found[0] if found else None
 
 
 def positionals(args: list[str], flags_with_value: set[str]) -> list[str]:
