@@ -56,6 +56,13 @@ CATALOG.md                    generated repo list, imported by CLAUDE.md
   changes opens a `terraform-pending` issue, and you apply it with Run
   workflow. [docs/delivery.md](docs/delivery.md) covers the whole flow, the
   approvals, the permissions and the traps.
+- **Spec first.** A request with several asks, or one that leaves open
+  something that changes the build, gets a spec before any code: acceptance
+  criteria as Given/When/Then, what's out of scope, and questions put to you
+  only where your answer changes what gets built. The developer persona
+  makes each criterion a failing test first, the tester tests them blind
+  as a floor, and the spec goes in the PR body. Work spanning several PRs
+  gets a plan file instead, from [docs/plan-template.md](docs/plan-template.md).
 - **Quality gate.** Before a change leaves its worktree, persona subagents
   in `.claude/agents/` check it independently: for a user-facing change, a
   `tester` that knows only the request writes and runs its own tests. Every

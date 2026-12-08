@@ -34,11 +34,17 @@ ships as a PR in the repo it belongs to, through that repo's own CI and
 - One repo, one change: use `/change <repo> <request>`. The same change in
   several repos: use `/sweep <request> [repos | topic:<t> | all]`. Both skills
   spell out the workflow. In short: worktree, read that repo's CLAUDE.md,
-  the `developer` persona edits with tests (a fix gets a regression test)
+  a spec for a request with several asks or real ambiguity (Given/When/Then
+  acceptance criteria, out of scope, and only the questions that change the
+  build put to the user; a multi-PR programme gets a `docs/plans/` file
+  from [docs/plan-template.md](docs/plan-template.md)), the `developer`
+  persona edits test-first (each criterion, and a fix's bug, a test seen
+  failing first)
   and does a quick quality pass over the code it touched (small fixes ride
   along as their own commit; what's left on purpose goes in that repo's
   CLAUDE.md "Decisions not to re-litigate"), then, in parallel, the
-  `tester` tests a user-facing change knowing only the request and the
+  `tester` tests a user-facing change knowing only the request (and its
+  spec) and the
   `code-review` skill (plus `security`, `ops` or `ux` where the diff touches their
   area) reviews the diff, while the lead updates the docs it makes false,
   runs `make test` and checks the estate rules, `../../scripts/verify.sh`,

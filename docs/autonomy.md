@@ -18,7 +18,8 @@ user's attention is kept for decisions only they can make.
   and before it's committed each diff is reviewed in fresh contexts (the
   `code-review` skill, plus `ops`, `security` or `ux` subagents from
   `.claude/agents/` where the diff is in their area), and a user-facing
-  change is also tested by a `tester` that knows only the request.
+  change is also tested by a `tester` that knows only the request and its
+  spec.
   A sweep's mechanical rollouts rely on its pilot's review.
 - **`.claude/settings.json` denies** the hard-rule commands (applies,
   destroys, force-pushes, admin merges), and reading the credential files
@@ -65,7 +66,9 @@ When the request points that way, go ahead without asking:
 - **A real choice of direction** the request leaves open and the code doesn't
   settle, where getting it wrong means redoing the work.
 
-Put every open question in one AskUserQuestion up front, then run to the end.
+Writing the spec (`/change` step 3) is where these surface: draft the
+Given/When/Then criteria first, and the gaps that would change the build are
+the questions. Put every open question in one AskUserQuestion up front, then run to the end.
 Don't ask for approval of a plan once the direction has been chosen.
 
 ## Decide, but say so

@@ -15,7 +15,9 @@ Request: $ARGUMENTS
    in one line (it doesn't need the change, it's a template, it's archived).
    For more than 5 repos, confirm the list with the user before starting.
 2. **Pilot on one repo first.** Run the full /change workflow on the simplest
-   target, with every persona it calls for (developer, the tester where the change is user-facing, ux where it changes a page, ops or security). Wait until its checks go green. If the change turns out to be wrong
+   target, with every persona it calls for (developer, the tester where the change is user-facing, ux where it changes a page, ops or security). If the request needs a spec (/change step 3), write
+   it once, here: the pilot's criteria are the whole sweep's, and every
+   rollout PR carries the same **Spec**. Wait until its checks go green. If the change turns out to be wrong
    or needs a different shape, adjust before multiplying it.
 3. **Roll out** to the rest, one worktree each (`make task`), using the same
    branch name and the same PR title everywhere. Adapt to each repo's own
