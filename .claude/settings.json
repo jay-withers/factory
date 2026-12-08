@@ -39,7 +39,17 @@
       "Bash(make -C * apply *)",
       "Bash(make -C * destroy *)",
       "Bash(gh repo delete *)",
-      "Bash(gh repo archive *)"
+      "Bash(gh repo archive *)",
+      "Read(~/.config/gh/**)",
+      "Read(~/.azure/**)",
+      "Read(~/.ssh/**)",
+      "Read(~/.docker/config.json)",
+      "Read(**/.env)",
+      "Edit(~/.config/gh/**)",
+      "Edit(~/.azure/**)",
+      "Edit(~/.ssh/**)",
+      "Edit(~/.docker/config.json)",
+      "Edit(**/.env)"
     ]
   },
   "hooks": {
