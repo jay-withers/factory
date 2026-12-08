@@ -152,7 +152,11 @@ there is no general reviewer persona.
    step 4.
 9. **Verify and commit.** Run `../../scripts/verify.sh` from the worktree: it
    runs `make lint`, the docs check and `make test`, and records the exact
-   tree that passed.
+   tree that passed. With Claude Code's Bash sandbox on, it runs sandboxed
+   in an app repo (skipping the Terraform hooks that load providers, which
+   CI still runs), but stops in a Terraform repo, whose providers can't run
+   in the sandbox, and in a factory worktree, whose git directory it keeps
+   read-only: run it there with the sandbox disabled for that call.
    Then commit what isn't committed yet (your docs edits, the tester's tests)
    with a Conventional Commit message. The pre-commit and
    commit-msg hooks run; fix and re-commit if they reject it, and never use
