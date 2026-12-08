@@ -34,7 +34,9 @@ The base hooks, from `pre-commit/pre-commit-hooks`: `trailing-whitespace`,
 `check-added-large-files`, `forbid-new-submodules` and
 `check-shebang-scripts-are-executable`. Terraform repos add `terraform_fmt`,
 `terraform_validate`, `terraform_docs`, `check-tf-standards`, and tflint and
-checkov per environment. Image repos add hadolint.
+checkov per environment. Image repos add hadolint: the upstream hook's
+`id: hadolint`, with the binary pinned in `mise.toml`, so lint needs no Docker
+daemon (not `hadolint-docker`).
 
 **Absent on purpose:** `SECURITY.md`, `CODEOWNERS`, dependabot (Renovate
 replaces it), PR and issue templates, and `CHANGELOG` (each release's notes
