@@ -55,28 +55,26 @@ WRAPPERS = {
 # Shell words that can come before a command in the same simple command.
 KEYWORDS = {"if", "then", "elif", "else", "while", "until", "do", "!", "{", "}", "fi", "done"}
 
-# gh <group> <sub>: the subcommands that write, or for groups where nearly
-# everything writes, the only ones allowed (anything else in them is blocked).
-GH_BLOCKED = {
-    "pr": {"create", "merge", "close", "comment", "review", "edit", "ready",
-           "reopen", "lock", "unlock", "update-branch"},
-    "issue": {"create", "comment", "close", "edit", "reopen", "delete", "lock",
-              "unlock", "pin", "unpin", "transfer", "develop"},
-    "workflow": {"run", "enable", "disable"},
-    "run": {"rerun", "cancel", "delete"},
-    "repo": {"create", "edit", "delete", "archive", "unarchive", "rename",
-             "fork", "sync", "deploy-key"},
-}
-GH_ALLOWED_ONLY = {
-    "auth": {"status"},
+# gh <group> <sub> that only read; None allows every subcommand of a group.
+# Anything else, a known writer or an unknown name, is blocked. `api` is
+# checked on its own (GET only), and `auth status` must not print the token.
+GH_READ = {
+    "pr": {"view", "list", "diff", "checks", "status"},
+    "issue": {"view", "list", "status"},
+    "run": {"view", "list", "watch", "download"},
+    "workflow": {"view", "list"},
     "release": {"view", "list", "download"},
-    "secret": set(),
-    "variable": set(),
-    "gist": {"view", "list"},
+    "repo": {"view", "list", "clone"},
+    "auth": {"status"},
+    "secret": {"list"},  # names only, never values
+    "variable": {"list"},
     "label": {"list"},
     "cache": {"list"},
-    "ssh-key": {"list"},
-    "gpg-key": {"list"},
+    "ruleset": {"view", "list", "check"},
+    "search": None,
+    "status": None,
+    "help": None,
+    "version": None,
 }
 GH_FLAGS_WITH_VALUE = {"-R", "--repo", "--hostname"}
 
@@ -402,10 +400,11 @@ def check_gh(args: list[str]) -> str | None:
     group, sub = positional[0], (positional[1] if len(positional) > 1 else "")
     if group == "api":
         return check_gh_api(args)
-    if sub in GH_BLOCKED.get(group, ()):
-        return f"`gh {group} {sub}` writes to GitHub; ask the lead"
-    if group in GH_ALLOWED_ONLY and sub not in GH_ALLOWED_ONLY[group]:
-        return f"`gh {' '.join(positional[:2])}` is off limits to personas; ask the lead"
+    allowed = GH_READ.get(group, set())
+    if allowed is not None and sub not in allowed:
+        return f"`gh {' '.join(positional[:2])}` isn't on the read-only list; ask the lead"
+    if group == "auth" and any(a == "--show-token" or re.fullmatch(r"-[a-zA-Z]*t[a-zA-Z]*", a) for a in args):
+        return "`gh auth status --show-token` prints the token"
     return None
 
 

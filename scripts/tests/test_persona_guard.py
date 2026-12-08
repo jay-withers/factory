@@ -67,7 +67,6 @@ BLOCKED = [
     "gh run rerun 123",
     "gh run cancel 123",
     "gh run delete 123",
-    "gh secret list",
     "gh secret set X",
     "gh variable set X",
     "gh repo create x",
@@ -354,6 +353,54 @@ class WrapperTest(unittest.TestCase):
         for command in ["sudo -u ithe ls", "timeout 5 make test", "xargs -I {} echo {}", "nice -n 5 make test"]:
             with self.subTest(command=command):
                 self.assertIsNone(guard.check_command(command, "developer", CWD))
+
+
+class GhAllowlistTest(unittest.TestCase):
+    """gh is allowed only where it reads; anything unknown is blocked."""
+
+    def test_writes_and_unknowns_block(self):
+        for command in [
+            "gh pr new",
+            "gh issue new",
+            "gh repo new x",
+            "gh pr checkout 3",
+            "gh project list",
+            "gh project item-add 1",
+            "gh repo autolink create",
+            "gh alias set co 'pr checkout'",
+            "gh extension install o/gh-x",
+            "gh codespace list",
+            "gh browse",
+            "gh gist create f",
+            "gh label create x",
+            "gh made-up-command",
+            "gh auth status -t",
+            "gh auth status --show-token",
+            "gh auth status -at",
+            "gh auth status --hostname github.com --show-token",
+        ]:
+            with self.subTest(command=command):
+                self.assertIsNotNone(guard.check_command(command, "ops", CWD))
+
+    def test_reads_pass(self):
+        for command in [
+            "gh secret list",
+            "gh variable list --repo o/r",
+            "gh search prs --author app/renovate",
+            "gh status",
+            "gh pr checks 3 --watch",
+            "gh release download v1 -p '*.zip'",
+            "gh run download 1",
+            "gh label list",
+            "gh cache list",
+            "gh ruleset list",
+            "gh --version",
+            "gh",
+            "gh auth status -h github.com",
+            "gh auth status --active",
+        ]:
+            with self.subTest(command=command):
+                self.assertIsNone(guard.check_command(command, "ops", CWD))
 
 
 class FileToolTest(unittest.TestCase):
