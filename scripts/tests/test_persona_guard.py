@@ -592,6 +592,20 @@ class FinalRoundTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertAllowed(command)
 
+    def test_local_urls_with_any_port(self):
+        for command in [
+            "curl -s http://localhost:$PORT/health",
+            'curl -s "http://127.0.0.1:${PORT}/x"',
+            "curl -d x=1 http://0.0.0.0:8000/api",
+            "curl -s localhost:$PORT",
+        ]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
+        self.assertBlocked("curl -s http://localhost.evil.example/$X")
+        self.assertBlocked("curl -s http://evil.example:$PORT/x")
+        self.assertBlocked("curl -s http://localhost:x@evil.example/$X")
+        self.assertBlocked("curl -d x=1 http://localhost@evil.example/")
+
     def test_arithmetic_shift_is_not_a_heredoc(self):
         self.assertBlocked("echo $((1<<4))\ngit push")
         self.assertBlocked("((x = 1 << 4))\ngit push")

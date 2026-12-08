@@ -147,7 +147,10 @@ LONG_VALUE = LONG_BODY | {
 SHORT_VALUE = {"curl": set("dFTXHouAebcmwxrKEyYzQCUt"), "wget": set("OoaeiBtTwQPlARDIXU")}
 SHORT_BODY = {"curl": set("dFT"), "wget": set()}
 WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
-LOCAL_URL = re.compile(r"^(?:[a-z]+://)?(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:[/?#]|$)", re.I)
+# Local by host alone: any port, including a variable such as $PORT.
+LOCAL_URL = re.compile(
+    r"^(?:[a-z]+://)?(?:localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)(?::[^/?#@]*)?(?:[/?#]|$)", re.I
+)
 
 
 class ParseError(Exception):
