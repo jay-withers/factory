@@ -300,8 +300,7 @@ def line_of(text: str, pos: int) -> int:
 
 def check_action_pins(repo: Path) -> list[tuple[str, str]]:
     """Every external action or reusable workflow by SHA, its tag as a comment."""
-    gh = repo / ".github"
-    files = sorted((gh / "workflows").glob("*.y*ml")) + [
+    files = sorted((repo / ".github" / "workflows").glob("*.y*ml")) + [
         p for p in repo_files(repo, ".github/actions") if p.name in ("action.yml", "action.yaml")]
     found = []
     for path in files:
