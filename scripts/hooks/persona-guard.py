@@ -215,12 +215,17 @@ class Lexer:
                 self.i += 1
                 self.double_quoted(buf)
                 in_word = True
+            elif c == "$" and t.startswith("((", i + 1):
+                buf.append(self.arithmetic(i + 1))
+                in_word = True
             elif c == "$" and t.startswith("(", i + 1):
                 buf.append(self.substitution(i + 2))
                 in_word = True
             elif c == "`":
                 buf.append(self.backticks(i + 1))
                 in_word = True
+            elif t.startswith("((", i) and not in_word and not words:
+                self.arithmetic(i)  # an (( ... )) command: no commands inside
             elif c == "#" and not in_word:
                 end = t.find("\n", i)
                 self.i = len(t) if end == -1 else end
@@ -258,7 +263,20 @@ class Lexer:
         if until_paren:
             raise ParseError("an unterminated $(")
         end_segment()
+        if self.heredocs:
+            raise ParseError("a heredoc without its closing line")
         return self
+
+    def arithmetic(self, start: int) -> str:
+        """Skip `((...))` from its first `(`, so `<<` in it isn't a heredoc."""
+        depth, i = 0, start
+        while i < len(self.text):
+            depth += {"(": 1, ")": -1}.get(self.text[i], 0)
+            i += 1
+            if depth == 0:
+                self.expands, self.i = True, i
+                return self.text[start - 1 : i]
+        raise ParseError("an unterminated $((")
 
     def substitution(self, start: int) -> str:
         """Lex a $( or <( body from `start` to its `)`; returns the raw text."""
@@ -329,6 +347,8 @@ class Lexer:
                 self.i = end + 1
                 if (line.lstrip("\t") if strip else line) == delimiter:
                     break
+            else:
+                raise ParseError("a heredoc without its closing line")
             if not quoted:
                 body = Lexer(t[start : self.i])
                 body.double_quoted([], closing=False)

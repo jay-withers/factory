@@ -568,6 +568,23 @@ class HistoryTest(unittest.TestCase):
                 self.assertIsNone(guard.check_command(command, "tester", CWD))
 
 
+class FinalRoundTest(unittest.TestCase):
+    def assertBlocked(self, command, persona="ops"):
+        self.assertIsNotNone(guard.check_command(command, persona, CWD), command)
+
+    def assertAllowed(self, command, persona="ops"):
+        self.assertIsNone(guard.check_command(command, persona, CWD), command)
+
+    def test_arithmetic_shift_is_not_a_heredoc(self):
+        self.assertBlocked("echo $((1<<4))\ngit push")
+        self.assertBlocked("((x = 1 << 4))\ngit push")
+        self.assertAllowed("echo $((1<<4))\nmake test")
+
+    def test_a_heredoc_without_its_delimiter_blocks(self):
+        self.assertBlocked("cat <<EOF\ngit status\nmake test")
+        self.assertBlocked("cat <<EOF")
+
+
 class FileToolTest(unittest.TestCase):
     def event(self, tool, **tool_input):
         return {"tool_name": tool, "tool_input": tool_input, "cwd": CWD}
