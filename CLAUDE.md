@@ -57,7 +57,11 @@ ships as a PR in the repo it belongs to, through that repo's own CI and
   `.claude/settings.json` (`scripts/hooks/require-verified.py`) blocks
   `git push` and `gh pr create` under `worktrees/` unless HEAD's tree is the
   one `scripts/verify.sh` last passed (lint, docs check, tests). Changed
-  something since? Verify again. Never work round it.
+  something since? Verify again. Never work round it. Inside Claude Code's
+  Bash sandbox, verify skips the Terraform hooks that load providers (CI
+  still runs them). It refuses to run in a Terraform repo, because the
+  sandbox blocks the Unix sockets providers need, or in a factory worktree,
+  whose git directory the sandbox keeps read-only. Run it there unsandboxed.
 - **A change ships with its docs.** In the same PR, update every doc it
   makes false: the repo's README, CLAUDE.md and `docs/`, plus any other
   repo's docs that describe it. Put factory's own docs (`docs/`, this file,
