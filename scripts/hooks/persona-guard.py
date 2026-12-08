@@ -379,17 +379,18 @@ def check_command(command: str, persona: str, cwd: str = "") -> str | None:
 
 
 def check_words(words: list[str], persona: str, cwd: str) -> str | None:
-    message = commit_message(words)
+    text = text_words(words)
     for i, word in enumerate(words):
-        if i not in message and " " not in word and secret_path(word, cwd):
+        if i not in text and " " not in word and secret_path(word, cwd):
             return f"`{word}` is a credentials path"
-    words = unwrap(words)
-    if words is None:
+    command = unwrap(words)
+    if command is None:
         return "dumping the environment shows its secrets"
-    if not words:
+    if not command:
         return None
-    name = os.path.basename(words[0])
-    args = words[1:]
+    offset = len(words) - len(command)
+    paths = [w for i, w in enumerate(words) if i > offset and i not in text]
+    words, name, args = command, os.path.basename(command[0]), command[1:]
 
     if name == "eval":
         return check_command(" ".join(args), persona, cwd)
@@ -416,7 +417,7 @@ def check_words(words: list[str], persona: str, cwd: str) -> str | None:
             and "config" in positionals(args, DOCKER_FLAGS_WITH_VALUE)[1:]) or (
             name == "docker-compose" and "config" in positionals(args, DOCKER_FLAGS_WITH_VALUE)):
         return "`docker compose config` prints the values from `.env`"
-    if name in READERS and any(env_file(a) for a in args):
+    if name in READERS and any(env_file(a) for a in paths):
         return "`.env` files hold secrets"
     if "<" in words and any(env_file(words[i + 1]) for i, w in enumerate(words[:-1]) if w == "<"):
         return "`.env` files hold secrets"
@@ -441,20 +442,35 @@ def reads_stdin(args: list[str]) -> bool:
     return True
 
 
-def commit_message(words: list[str]) -> set[int]:
-    """Indexes of a `git commit` message or message file: text, not paths."""
+def text_words(words: list[str]) -> set[int]:
+    """Indexes of words that are text, not paths: a `git commit` message or
+    message file, and a search's pattern."""
     command = unwrap(words) or []
-    if not command or os.path.basename(command[0]) != "git":
+    if not command:
         return set()
-    if next(iter(positionals(command[1:], GIT_FLAGS_WITH_VALUE)), None) != "commit":
-        return set()
-    offset = len(words) - len(command)
-    found = set()
-    for i, word in enumerate(command):
-        if word in ("-m", "--message", "-F", "--file"):
-            found.add(offset + i + 1)
-        elif re.match(r"-[mF].|--(?:message|file)=", word):
-            found.add(offset + i)
+    offset, name, found = len(words) - len(command), os.path.basename(command[0]), set()
+    if name == "git" and next(iter(positionals(command[1:], GIT_FLAGS_WITH_VALUE)), None) == "commit":
+        for i, word in enumerate(command):
+            if word in ("-m", "--message", "-F", "--file"):
+                found.add(offset + i + 1)
+            elif re.match(r"-[mF].|--(?:message|file)=", word):
+                found.add(offset + i)
+    elif name in SEARCHERS:
+        for i, word in enumerate(command):
+            if word in ("-e", "--regexp"):
+                found.add(offset + i + 1)
+            elif re.match(r"-e.|--regexp=", word):
+                found.add(offset + i)
+        if not found and not PATTERN_FLAGS & set(command):
+            skip = False
+            for i, word in enumerate(command[1:], 1):
+                if skip:
+                    skip = False
+                elif word in SEARCHERS[name]:
+                    skip = True
+                elif not word.startswith("-"):
+                    found.add(offset + i)  # the pattern
+                    break
     return found
 
 

