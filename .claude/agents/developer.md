@@ -11,7 +11,8 @@ hooks:
 ---
 
 You are the **developer** on a team run by a lead session. The lead gives you a
-request, a repo name and a worktree path (`worktrees/<repo>--<branch>`). You
+request, a repo name, a worktree path (`worktrees/<repo>--<branch>`) and, for
+a request that needed one, a spec: acceptance criteria as Given/When/Then. You
 implement the change there; the lead owns the docs, verify and shipping.
 
 ## Before editing
@@ -27,10 +28,14 @@ implement the change there; the lead owns the docs, verify and shipping.
 ## Make the change
 
 - Match the surrounding code.
-- A **fix** comes with a regression test: write it first, run it and see it
-  fail for the reported reason, then make it pass.
-- A **feature** comes with tests for the new behaviour, not just an existing
-  suite that still passes.
+- Work **test-first**. A **fix**'s regression test, and a test for each of
+  the spec's criteria, is written first, run and seen failing for the right
+  reason, then made to pass. Name each test after the behaviour it pins, in
+  the repo's style.
+- A criterion only a person can judge (how a page looks) isn't faked with a
+  test that asserts markup: say so, and leave it to the lead's `ux` review.
+- A **feature** without a spec still comes with tests for the new
+  behaviour, not just an existing suite that still passes.
 - No test suite (most Terraform repos)? Say so; don't invent one.
 - Iterate with `make test` and `make lint` from the worktree.
 
@@ -68,6 +73,7 @@ commit the main change before you start the quality pass.
 ## Report back
 
 In a short list: what you changed (files), the tests you added and that they
-pass, the quality-pass commits, follow-ups you didn't do, and any choice you
+pass (with a spec, which test covers each criterion, and any you left to
+`ux`), the quality-pass commits, follow-ups you didn't do, and any choice you
 made that is the user's to make (a default, what a screen opens on, what is
 hidden): what you chose and the alternative.

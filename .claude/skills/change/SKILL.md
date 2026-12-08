@@ -35,11 +35,33 @@ there is no general reviewer persona.
    editing. Its conventions beat the factory's wherever they differ. For
    anything touching repo settings, status checks or a new repo, read
    `repos/github-repos/terraform/terraform.tfvars` as well.
+
+   **Then spec it, when the request needs one**: it has more than one ask,
+   or something it leaves open would change what gets built (what a page
+   shows or opens on, a default, how an edge behaves). Skip the spec for a
+   one-line or mechanical change and for a clear fix, whose spec is its bug
+   report. A spec is:
+   - **Acceptance criteria** as Given/When/Then, one behaviour each, each
+     one checkable by a test (or, for pure looks, by `ux`).
+   - **Out of scope**: what the request might be read to include but
+     doesn't.
+   - **Open questions.** Ask the user (AskUserQuestion) only those whose
+     answer changes what gets built. Settle the rest with a sensible default
+     and list it under **Decisions for you** (step 10).
+
+   The criteria go to the developer (step 4) and the tester (step 5), and
+   into the PR body under **Spec**. Work that will take more than one PR
+   (a port, a migration, a programme of features) gets a plan file instead:
+   `docs/plans/<slug>.md` in the repo it centres on (factory for
+   estate-wide work), from factory's
+   [docs/plan-template.md](../../../docs/plan-template.md), merged first.
+   Each PR's spec then names the plan step it delivers.
 4. **Build: hand the change to the `developer`.** Give it the request
-   word for word, the repo and the worktree path. It reads the repo's
-   CLAUDE.md, makes the change with tests (a `fix:` gets a regression test
-   seen failing first, a `feat:` gets tests of the new behaviour, a repo
-   without a suite gets none invented) and runs a quick quality pass over the
+   word for word, the spec's criteria (if there is a spec), the repo and the
+   worktree path. It reads the repo's CLAUDE.md, makes the change test-first
+   (each criterion, and a `fix:`'s bug, becomes a test seen failing before
+   the code that makes it pass; a `feat:` without a spec still gets tests of
+   the new behaviour; a repo without a suite gets none invented) and runs a quick quality pass over the
    code it touched: small, low-risk fixes as their own commits, bigger ones
    as follow-ups, deliberate leave-alones recorded in a code comment or the
    repo's CLAUDE.md `## Decisions not to re-litigate`. It commits locally
@@ -58,8 +80,11 @@ there is no general reviewer persona.
    test` and `make run` until it reports. Send the developer the tester's
    defects and the review findings that hold up as **one batch per round**,
    so it never fixes under a re-test. Give it the request word for
-   word, any acceptance criteria you can state from it, and the worktree path.
-   **Don't pass on the developer's report or your own view of the code**: the
+   word, the spec's criteria (or any you can state from the request) and the
+   worktree path. The criteria are its floor, not its ceiling: most of its
+   catches in the trial were what the request left unsaid.
+   **Don't pass on the developer's report, its tests or your own view of the
+   code**: the
    tester is there to test what was asked for, not what was built. It writes
    tests from the request, then from the diff, runs `make test` and, for an
    app, `make run` with a smoke and exploratory pass, and reports defects.
@@ -167,7 +192,8 @@ there is no general reviewer persona.
    The same goes for every later push, such as a fix for a failing CI check.
    Never work round the hook.
 10. **Ship**: `git push -u origin <branch>`, then `gh pr create` with a short
-   summary body, then `gh pr checks --watch`. The body lists the step 4
+   summary body, then `gh pr checks --watch`. The body carries the step 3
+   **Spec** (if there is one), lists the step 4
    fixes under **Also fixed** (leave it out if none) and has a **Docs** line:
    the docs this PR updated, the companion factory PR, or "none needed" and
    why. If the change settles something

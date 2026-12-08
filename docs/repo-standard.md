@@ -38,6 +38,12 @@ checkov per environment. Image repos add hadolint: the upstream hook's
 `id: hadolint`, with the binary pinned in `mise.toml`, so lint needs no Docker
 daemon (not `hadolint-docker`).
 
+**Only where it's needed:** `docs/plans/<slug>.md`, for work that spans
+several PRs (a port, a migration, a programme of features), started from
+factory's [plan-template.md](plan-template.md) and merged before the first
+PR it plans. It stays as the record once the work is done, with its status
+updated. Not checked by `standard-check.py`: most repos never need one.
+
 **Absent on purpose:** `SECURITY.md`, `CODEOWNERS`, dependabot (Renovate
 replaces it), PR and issue templates, and `CHANGELOG` (each release's notes
 replace it). Don't add them one repo at a time.
