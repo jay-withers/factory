@@ -403,6 +403,105 @@ class GhAllowlistTest(unittest.TestCase):
                 self.assertIsNone(guard.check_command(command, "ops", CWD))
 
 
+class SecretCoverageTest(unittest.TestCase):
+    """Every credential store, every real .env, and searches that cross them."""
+
+    def assertBlocked(self, command, cwd=CWD):
+        self.assertIsNotNone(guard.check_command(command, "ops", cwd), command)
+
+    def assertAllowed(self, command, cwd=CWD):
+        self.assertIsNone(guard.check_command(command, "ops", cwd), command)
+
+    def test_credential_stores(self):
+        for command in [
+            "cat ~/.claude/.credentials.json",
+            "ls ~/.config/gcloud",
+            "cat ~/.config/gcloud/application_default_credentials.json",
+            "cat ~/.git-credentials",
+            "cat ~/.netrc",
+            "cat ~/.kube/config",
+            "cat ~/.terraform.d/credentials.tfrc.json",
+            "cat ~/.config/*/hosts.yml",
+            "cat ~/.ss?/id_rsa",
+            "cat ~/.*/hosts.yml",
+        ]:
+            with self.subTest(command=command):
+                self.assertBlocked(command)
+
+    def test_every_real_env_file(self):
+        for command in ["cat .env.local", "cat .env.production", "source .env.dev", "cat .env*", "grep KEY .env.*"]:
+            with self.subTest(command=command):
+                self.assertBlocked(command)
+        for command in ["cat .env.example", "cat docs/*.md", "ls *.md", "cp .env.example .env.local"]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
+
+    def test_compose_config_prints_the_env(self):
+        for command in ["docker compose config", "docker-compose config", "docker compose -f x.yml config"]:
+            with self.subTest(command=command):
+                self.assertBlocked(command)
+        self.assertAllowed("docker compose up -d")
+        self.assertAllowed("docker compose ps")
+
+    def test_recursive_search_from_a_parent_of_a_secret(self):
+        for command in [
+            "grep -r oauth_token ~/.config",
+            "grep -R token ~",
+            "grep -rn token $HOME",
+            f"grep -r token {os.path.dirname(HOME)}",
+            "grep --recursive token /",
+            "rg oauth_token ~",
+            "rg -e token ~/.config",
+            "ag token ~/.docker",
+            "find ~ -name hosts.yml -exec cat {} +",
+            "find ~/.config -name '*.yml' -execdir cat {} ;",
+            "pushd ~/.config; cat gh/hosts.yml",
+            "pushd ~ && grep -r token .",
+        ]:
+            with self.subTest(command=command):
+                self.assertBlocked(command)
+        self.assertBlocked("rg token", HOME)
+        self.assertBlocked("grep -r token", HOME)
+
+    def test_searches_elsewhere_pass(self):
+        for command in [
+            "grep -rn token .",
+            "grep -rn token docs/ scripts/",
+            "rg token",
+            "rg -n 'gh auth' ../../repos",
+            "find . -name '*.py' -exec wc -l {} +",
+            "find ~ -maxdepth 1 -name '*.md'",
+            "grep token ~/notes.md",
+        ]:
+            with self.subTest(command=command):
+                self.assertAllowed(command)
+
+    def test_file_tools(self):
+        def event(tool, cwd=CWD, **tool_input):
+            return {"tool_name": tool, "tool_input": tool_input, "cwd": cwd}
+
+        for e in [
+            event("Read", file_path=f"{HOME}/.claude/.credentials.json"),
+            event("Read", file_path="~/.netrc"),
+            event("Read", file_path=f"{CWD}/.env.local"),
+            event("Glob", pattern="**/.env*"),
+            event("Grep", pattern="token", path=HOME),
+            event("Grep", pattern="token", path="~/.config"),
+            event("Grep", pattern="token", path=os.path.dirname(HOME)),
+            event("Grep", cwd=HOME, pattern="token"),
+        ]:
+            with self.subTest(event=e):
+                self.assertIsNotNone(guard.check(e, "ops"))
+        for e in [
+            event("Grep", pattern="token", path=CWD),
+            event("Grep", pattern="token"),
+            event("Glob", pattern="**/*.md", path=HOME),
+            event("Read", file_path=f"{CWD}/.env.example"),
+        ]:
+            with self.subTest(event=e):
+                self.assertIsNone(guard.check(e, "ops"))
+
+
 class FileToolTest(unittest.TestCase):
     def event(self, tool, **tool_input):
         return {"tool_name": tool, "tool_input": tool_input, "cwd": CWD}

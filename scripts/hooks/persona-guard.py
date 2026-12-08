@@ -32,6 +32,7 @@ stderr to Claude; exit 0 allows it.
 
 import json
 import os
+import fnmatch
 import re
 import sys
 
@@ -81,11 +82,37 @@ GH_FLAGS_WITH_VALUE = {"-R", "--repo", "--hostname"}
 GIT_FLAGS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace",
                         "--config-env", "--exec-path"}
 
+HOME = os.path.expanduser("~")
 SECRET_PATH = re.compile(
-    r"(?:^|/)(?:\.config/gh|\.azure|\.ssh)(?:/|$)"
-    r"|(?:^|/)\.docker/config\.json$"
+    r"(?:^|/)(?:\.config/gh|\.config/gcloud|\.azure|\.ssh|\.kube)(?:/|$)"
+    r"|(?:^|/)(?:\.docker/config\.json|\.claude/\.credentials\.json|\.git-credentials"
+    r"|\.netrc|\.terraform\.d/credentials\.tfrc\.json)$"
     r"|^/proc/[^/]+/environ$"
 )
+# The same stores as paths, to test globs and search roots against.
+SECRET_STORES = [
+    *(f"{HOME}/{p}" for p in (
+        ".config/gh", ".config/gcloud", ".azure", ".ssh", ".kube", ".docker/config.json",
+        ".claude/.credentials.json", ".git-credentials", ".netrc", ".terraform.d/credentials.tfrc.json",
+    )),
+    "/proc/self/environ",
+]
+GLOB_CHARS = set("*?[")
+
+# Recursive searchers: options that take a value, and those that give the
+# pattern (so the first positional is a path, not the pattern).
+SEARCHERS = {
+    "grep": {"-e", "-f", "-m", "-A", "-B", "-C", "-d", "-D", "--regexp", "--file",
+             "--max-count", "--after-context", "--before-context", "--context"},
+    "rg": {"-e", "-f", "-g", "-t", "-T", "-m", "-A", "-B", "-C", "-j", "-M",
+           "--regexp", "--file", "--glob", "--iglob", "--type", "--type-not",
+           "--max-count", "--threads", "--max-columns"},
+    "ag": {"-G", "-m", "-A", "-B", "-C", "--ignore-dir", "--file-search-regex"},
+}
+SEARCHERS |= {"egrep": SEARCHERS["grep"], "fgrep": SEARCHERS["grep"], "ack": SEARCHERS["ag"]}
+PATTERN_FLAGS = {"-e", "-f", "--regexp", "--file"}
+DOCKER_FLAGS_WITH_VALUE = {"-f", "--file", "-p", "--project-name", "--env-file", "--profile",
+                           "--project-directory", "-c", "--context", "-H", "--host"}
 
 # Commands that print, search or load a file's contents.
 READERS = {
@@ -294,7 +321,7 @@ def check_command(command: str, persona: str, cwd: str = "") -> str | None:
         if reason := check_words(words, persona, cwd):
             return reason
     for words in lexer.segments:
-        if words[0] == "cd" and len(words) > 1:
+        if words[0] in ("cd", "pushd") and len(words) > 1:
             cwd = resolve(words[1], cwd)
         if reason := check_words(words, persona, cwd):
             return reason
@@ -329,6 +356,14 @@ def check_words(words: list[str], persona: str, cwd: str) -> str | None:
         return check_gh(args)
     if name in ("curl", "wget"):
         return check_upload(name, args)
+    if name in SEARCHERS or name == "find":
+        for root in search_roots(name, args):
+            if secret_ancestor(root, cwd):
+                return f"a recursive search from `{root}` reaches a credentials store"
+    if (name == "docker" and positionals(args, DOCKER_FLAGS_WITH_VALUE)[:1] == ["compose"]
+            and "config" in positionals(args, DOCKER_FLAGS_WITH_VALUE)[1:]) or (
+            name == "docker-compose" and "config" in positionals(args, DOCKER_FLAGS_WITH_VALUE)):
+        return "`docker compose config` prints the values from `.env`"
     if name in READERS and any(env_file(a) for a in args):
         return "`.env` files hold secrets"
     if "<" in words and any(env_file(words[i + 1]) for i, w in enumerate(words[:-1]) if w == "<"):
@@ -479,11 +514,57 @@ def resolve(path: str, cwd: str) -> str:
 
 
 def secret_path(path: str, cwd: str) -> bool:
-    return bool(SECRET_PATH.search(path) or SECRET_PATH.search(resolve(path, cwd)))
+    """A path into a credential store, or a glob that could reach one."""
+    resolved = resolve(path, cwd)
+    if SECRET_PATH.search(path) or SECRET_PATH.search(resolved):
+        return True
+    if not GLOB_CHARS & set(path):
+        return False
+    parts = resolved.split("/")
+    return any(
+        len(parts) >= len(store.split("/"))
+        and all(fnmatch.fnmatchcase(name, glob) for name, glob in zip(store.split("/"), parts))
+        for store in SECRET_STORES
+    )
+
+
+def secret_ancestor(path: str, cwd: str) -> bool:
+    """A directory a recursive search from would reach a credential store."""
+    root = resolve(path, cwd).rstrip("/")
+    return secret_path(path, cwd) or any(store.startswith(root + "/") for store in SECRET_STORES)
 
 
 def env_file(path: str) -> bool:
-    return os.path.basename(path.rstrip("/")) == ".env"
+    """`.env`, `.env.local` and the like, or a glob matching one; never `.env.example`."""
+    base = os.path.basename(path.rstrip("/"))
+    if base == ".env.example":
+        return False
+    if re.fullmatch(r"\.env(?:\..+)?", base):
+        return True
+    return bool(GLOB_CHARS & set(base)) and any(fnmatch.fnmatchcase(f, base) for f in (".env", ".env.local"))
+
+
+def search_roots(name: str, args: list[str]) -> list[str]:
+    """Where a recursive search starts; [] when this one doesn't recurse."""
+    if name == "find":
+        if not {"-exec", "-execdir", "-ok", "-okdir"} & set(args):
+            return []
+        roots = []
+        for arg in args:
+            if arg.startswith(("-", "(", "!")):
+                break
+            roots.append(arg)
+        return roots or ["."]
+    if name in ("grep", "egrep", "fgrep") and not any(
+        a in ("--recursive", "--dereference-recursive", "--directories=recurse")
+        or re.fullmatch(r"-[a-zA-Z]*[rR][a-zA-Z]*", a)
+        for a in args
+    ):
+        return []
+    roots = positionals(args, SEARCHERS[name])
+    if not PATTERN_FLAGS & set(args) and not any(re.match(r"--(?:regexp|file)=", a) for a in args):
+        roots = roots[1:]
+    return roots or ["."]
 
 
 def check_file_tool(tool: str, tool_input: dict, cwd: str) -> str | None:
@@ -499,6 +580,10 @@ def check_file_tool(tool: str, tool_input: dict, cwd: str) -> str | None:
             return f"`{value}` is a credentials path"
         if env_file(value):
             return "`.env` files hold secrets"
+    if tool == "Grep":
+        root = tool_input.get("path") or cwd
+        if isinstance(root, str) and secret_ancestor(root, cwd):
+            return f"a search from `{root}` reaches a credentials store"
     return None
 
 
