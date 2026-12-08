@@ -21,7 +21,11 @@ user's attention is kept for decisions only they can make.
   change is also tested by a `tester` that knows only the request.
   A sweep's mechanical rollouts rely on its pilot's review.
 - **`.claude/settings.json` denies** the hard-rule commands (applies,
-  destroys, force-pushes, admin merges).
+  destroys, force-pushes, admin merges), and reading the credential files
+  (the gh token, the cloud and Claude credential stores, `.env` files).
+- **Personas can't act outward.** `scripts/hooks/persona-guard.py` blocks
+  the subagents from pushing, writing to PRs, issues or workflows, reading
+  credentials and sending data off the machine. Only the lead ships.
 - **Privilege alerts email the user** on any role, policy or federated
   credential change, whoever made it.
 

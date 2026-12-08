@@ -59,7 +59,10 @@ CATALOG.md                    generated repo list, imported by CLAUDE.md
   pilot's review. Claude then runs `scripts/verify.sh` (pre-commit,
   `make lint`, the docs check, `make typecheck` where the repo has it, and
   `make test`). A Claude Code hook refuses `git push` and `gh pr create`
-  unless the commit being pushed is exactly what passed.
+  unless the commit being pushed is exactly what passed. The personas run
+  under a second hook, `scripts/hooks/persona-guard.py`, that keeps them away
+  from credentials and from anything that writes to GitHub or sends data
+  out.
 - **Docs ship with the change.** Each PR updates the docs it makes false, in
   its own repo and in other repos that describe it, and says so on a
   **Docs** line in its body. Factory's own docs go in a companion PR from a

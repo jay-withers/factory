@@ -45,7 +45,12 @@ ships as a PR in the repo it belongs to, through that repo's own CI and
   tests or review don't share the author's blind spots. The session that runs
   /change is the lead: it keeps the worktree, the docs, verify and shipping.
   None of them pushes, and the hooks and deny list apply to them as to any
-  session. Mechanical changes (pin bumps, docs-only) skip the developer and
+  session. Each also runs under its own `PreToolUse` hook
+  (`scripts/hooks/persona-guard.py`, set in its frontmatter), which refuses
+  any `gh` command that isn't read-only, pushes, reading credentials (the gh
+  token, the cloud and Claude credential stores, any `.env`) and sending data
+  off the machine; only the `developer` may commit or change history. It stops a confused or misled agent, not hostile
+  code. Mechanical changes (pin bumps, docs-only) skip the developer and
   tester. You can also call one directly ("have the tester look at
   health's sync").
 - **Nothing ships from a worktree unverified.** A `PreToolUse` hook in
@@ -112,7 +117,9 @@ ships as a PR in the repo it belongs to, through that repo's own CI and
 - Secrets live in each worktree's gitignored `.env`, copied from its
   `.env.example`. Credentials come from `az login` / `gh auth login` in this
   container. Never commit an `.env`, and never put a secret in a command line
-  or PR.
+  or PR. `.claude/settings.json` stops Claude's file tools reading or editing
+  an `.env` or the credential stores: `cp .env.example .env` is fine, but the
+  user fills in the values.
 - If a repo has no `make run`/`make test` yet, work out how it runs from its
   README, and mention that it's missing the targets.
 
