@@ -320,6 +320,42 @@ class ShellSyntaxTest(unittest.TestCase):
             self.assertBlocked(command)
 
 
+class WrapperTest(unittest.TestCase):
+    """Wrappers' own option values are skipped to reach the real command."""
+
+    def test_wrapped_commands_are_seen(self):
+        for command in [
+            "sudo -u root git push",
+            "sudo -g wheel -u root git push",
+            "sudo --user=root git push",
+            "xargs -I {} git push",
+            "xargs -n 1 git push",
+            "xargs -L1 git push",
+            "xargs -P 4 -d , git push",
+            "timeout 5 git push",
+            "timeout -s KILL 5 git push",
+            "timeout -k 1 5 git push",
+            "timeout --signal=KILL 5 git push",
+            "nice -n 5 git push",
+            "nice -5 git push",
+            "env -u X git push",
+            "stdbuf -o L git push",
+            "sudo -u root env FOO=1 timeout 5 git push",
+        ]:
+            with self.subTest(command=command):
+                self.assertIsNotNone(guard.check_command(command, "developer", CWD))
+
+    def test_env_with_only_assignments_dumps(self):
+        for command in ["env FOO=1", "env -i FOO=1", "env -u X FOO=1 | grep T"]:
+            with self.subTest(command=command):
+                self.assertIsNotNone(guard.check_command(command, "developer", CWD))
+
+    def test_wrapped_harmless_commands_pass(self):
+        for command in ["sudo -u ithe ls", "timeout 5 make test", "xargs -I {} echo {}", "nice -n 5 make test"]:
+            with self.subTest(command=command):
+                self.assertIsNone(guard.check_command(command, "developer", CWD))
+
+
 class FileToolTest(unittest.TestCase):
     def event(self, tool, **tool_input):
         return {"tool_name": tool, "tool_input": tool_input, "cwd": CWD}

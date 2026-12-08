@@ -38,6 +38,20 @@ import sys
 COMMITTERS = {"developer"}
 
 SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
+# Commands that run the rest of their arguments as a command, with their
+# options that take a separate value.
+WRAPPERS = {
+    "env": {"-u", "--unset", "-C", "--chdir", "-S", "--split-string"},
+    "sudo": {"-u", "--user", "-g", "--group", "-h", "--host", "-p", "--prompt",
+             "-C", "--close-from", "-D", "--chdir", "-r", "--role", "-t", "--type",
+             "-U", "--other-user", "-T", "--command-timeout"},
+    "xargs": {"-I", "-n", "--max-args", "-L", "--max-lines", "-P", "--max-procs",
+              "-d", "--delimiter", "-E", "-s", "--max-chars", "-a", "--arg-file"},
+    "timeout": {"-s", "--signal", "-k", "--kill-after"},
+    "nice": {"-n", "--adjustment"},
+    "stdbuf": {"-i", "--input", "-o", "--output", "-e", "--error"},
+    "command": set(), "builtin": set(), "exec": {"-a"}, "nohup": set(), "time": set(),
+}
 # Shell words that can come before a command in the same simple command.
 KEYWORDS = {"if", "then", "elif", "else", "while", "until", "do", "!", "{", "}", "fi", "done"}
 
@@ -342,7 +356,7 @@ def commit_message(words: list[str]) -> set[int]:
 
 
 def unwrap(words: list[str]) -> list[str] | None:
-    """The command behind assignments and wrappers like env, sudo, timeout.
+    """The command behind assignments, keywords and wrappers like env, sudo, timeout.
 
     None means a bare `env`, which prints the environment.
     """
@@ -351,29 +365,18 @@ def unwrap(words: list[str]) -> list[str] | None:
         head = os.path.basename(words[0])
         if head in KEYWORDS or re.match(r"[A-Za-z_][A-Za-z0-9_]*=", words[0]):
             words.pop(0)
-        elif head == "env":
+        elif head in WRAPPERS:
             words.pop(0)
-            while words and (words[0].startswith("-") or "=" in words[0]):
-                flag = words.pop(0)
-                if flag in ("-u", "--unset", "-C", "--chdir", "-S") and words:
+            while words and words[0].startswith("-") and words[0] != "-":
+                if words.pop(0) in WRAPPERS[head] and words:
+                    words.pop(0)  # the option's value
+            if head == "env":
+                while words and re.match(r"[A-Za-z_][A-Za-z0-9_]*=", words[0]):
                     words.pop(0)
-            if not words:
-                return None
-        elif head in ("sudo", "command", "builtin", "exec", "nohup", "time", "xargs", "stdbuf"):
-            words.pop(0)
-            while words and words[0].startswith("-"):
-                words.pop(0)
-        elif head == "nice":
-            words.pop(0)
-            if words and words[0] == "-n":
-                words[:2] = []
-            elif words and words[0].startswith("-"):
-                words.pop(0)
-        elif head == "timeout":
-            words.pop(0)
-            while words and words[0].startswith("-"):
-                words.pop(0)
-            words[:1] = []  # the duration
+                if not words:
+                    return None
+            if head == "timeout":
+                words[:1] = []  # the duration
         elif head == "mise" and len(words) > 1 and words[1] in ("exec", "x") and "--" in words:
             words = words[words.index("--") + 1 :]
         else:
