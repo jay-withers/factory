@@ -82,19 +82,21 @@ READERS = {
     "jq", "yq", "diff", "source", ".", "view", "vi", "vim", "nano", "dotenv",
 }
 
-CURL_BODY = {"-d", "--data", "--data-raw", "--data-binary", "--data-urlencode",
-             "--data-ascii", "--json", "-F", "--form", "--form-string", "-T",
-             "--upload-file"}
-WGET_BODY = {"--post-data", "--post-file", "--body-data", "--body-file"}
-WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
-# Options that take a value, so that value isn't mistaken for the URL.
-CURL_VALUE_FLAGS = CURL_BODY | WGET_BODY | {
-    "-X", "--request", "--method", "-H", "--header", "-o", "--output", "-O",
-    "-u", "--user", "-A", "--user-agent", "-U", "-e", "--referer", "-b",
-    "--cookie", "-c", "--cookie-jar", "-m", "--max-time", "--connect-timeout",
-    "-w", "--write-out", "-x", "--proxy", "--resolve", "--cacert", "--cert",
-    "--key", "-K", "--config", "-r", "--range", "--retry", "--retry-delay",
+# curl/wget long options that send a body, and the ones that take a value
+# (so the value isn't mistaken for the URL).
+LONG_BODY = {"--data", "--data-raw", "--data-binary", "--data-urlencode",
+             "--data-ascii", "--json", "--form", "--form-string", "--upload-file",
+             "--post-data", "--post-file", "--body-data", "--body-file"}
+LONG_VALUE = LONG_BODY | {
+    "--request", "--method", "--header", "--output", "--user", "--user-agent",
+    "--referer", "--cookie", "--cookie-jar", "--max-time", "--connect-timeout",
+    "--write-out", "--proxy", "--resolve", "--cacert", "--cert", "--key",
+    "--config", "--range", "--retry", "--retry-delay", "--output-document",
 }
+# Short options that take a value; in a run like -sXPOST the rest is the value.
+SHORT_VALUE = {"curl": set("dFTXHouAebcmwxrKEyYzQCUt"), "wget": set("OoaeiBtTwQPlARDIXU")}
+SHORT_BODY = {"curl": set("dFT"), "wget": set()}
+WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 LOCAL_URL = re.compile(r"^(?:[a-z]+://)?(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:[/?#]|$)", re.I)
 
 
@@ -182,7 +184,7 @@ def check_words(words: list[str], persona: str, cwd: str) -> str | None:
     if name == "gh":
         return check_gh(args)
     if name in ("curl", "wget"):
-        return check_upload(args)
+        return check_upload(name, args)
     if name in READERS and any(env_file(a) for a in args):
         return "`.env` files hold secrets"
     if "<" in words and any(env_file(words[i + 1]) for i, w in enumerate(words[:-1]) if w == "<"):
@@ -273,29 +275,35 @@ def check_gh_api(args: list[str]) -> str | None:
     return None
 
 
-def check_upload(args: list[str]) -> str | None:
-    sending = False
-    urls = []
-    skip = False
-    for i, arg in enumerate(args):
-        if skip:
-            skip = False
-            continue
-        flag, _, value = arg.partition("=") if arg.startswith("--") else (arg, "", "")
-        if flag in CURL_BODY or flag in WGET_BODY or re.fullmatch(r"-[dFT]\S+", arg):
-            sending = True
-        method = None
-        if flag in ("-X", "--request", "--method"):
-            method = value or (args[i + 1] if i + 1 < len(args) else "")
-        elif re.fullmatch(r"-X\S+", arg):
-            method = arg[2:]
-        if method and method.upper() in WRITE_METHODS:
-            sending = True
-        if flag in CURL_VALUE_FLAGS and not value:
-            skip = True
-        elif flag == "--url":
-            urls.append(value)
-        elif not arg.startswith("-"):
+def check_upload(name: str, args: list[str]) -> str | None:
+    sending, urls, i = False, [], 0
+
+    def take_value() -> str:
+        nonlocal i
+        if i < len(args) and not args[i].startswith("-"):
+            i += 1
+            return args[i - 1]
+        return ""
+
+    while i < len(args):
+        arg = args[i]
+        i += 1
+        if arg.startswith("--"):
+            flag, eq, value = arg.partition("=")
+            if not eq and flag in LONG_VALUE:
+                value = take_value()
+            sending |= flag in LONG_BODY
+            sending |= flag in ("--request", "--method") and value.upper() in WRITE_METHODS
+            if flag == "--url":
+                urls.append(value)
+        elif arg.startswith("-") and len(arg) > 1:
+            for j, letter in enumerate(arg[1:], 2):
+                if letter in SHORT_VALUE[name]:
+                    value = arg[j:] or take_value()
+                    sending |= letter in SHORT_BODY[name]
+                    sending |= name == "curl" and letter == "X" and value.upper() in WRITE_METHODS
+                    break
+        else:
             urls.append(arg)
     if sending and (not urls or not all(LOCAL_URL.match(u) for u in urls)):
         return "sending data off this machine; only localhost is allowed"
