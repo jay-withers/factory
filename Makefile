@@ -32,7 +32,7 @@ docs-check: ## Audit every clone's docs and shape (and this repo's links and arc
 standard-check: ## Check every clone against docs/repo-standard.md (REPOS="a b" for some)
 	@scripts/standard-check.py $(REPOS)
 
-sync: ## Clone every repo into repos/, fast-forward clean ones, regenerate CATALOG.md
+sync: ## Clone every repo into repos/, fast-forward clean ones, regenerate CATALOG.md and the sandbox's denyWrite list
 	scripts/sync.sh
 
 task: ## Start a task: make task REPO=<repo> BRANCH=<branch> (prints the worktree path)

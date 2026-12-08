@@ -41,6 +41,11 @@ CATALOG.md                    generated repo list, imported by CLAUDE.md
   the target's default branch. Parallel tasks don't collide, and `make sync`
   can always fast-forward the mirrors. It skips, and reports, any clone that
   is dirty or off its default branch.
+  Where a local `.claude/settings.local.json` turns on Claude Code's Bash
+  sandbox, `make sync` also lists every clone's `.git/hooks` and
+  `.git/config` in its `sandbox.filesystem.denyWrite`
+  (`scripts/sandbox-denies.py`), so sandboxed code can't plant a hook that a
+  later unsandboxed commit runs.
 - **Delivery.** Every change is a normal PR, gated by that repo's required
   checks. Claude merges once they're all green (squash, never bypassing the
   ruleset); `terraform apply` stays with you: `.claude/settings.json` denies
@@ -80,7 +85,7 @@ CATALOG.md                    generated repo list, imported by CLAUDE.md
 make install           # mise install, then the pre-commit hooks (run once after cloning)
 make login             # log gh in to GitHub if it isn't already, then sync
 make lint              # run all pre-commit hooks against every file
-make sync              # clone/fast-forward every repo, regenerate CATALOG.md
+make sync              # clone/fast-forward every repo, regenerate CATALOG.md (and the sandbox's denyWrite list)
 make task REPO=x BRANCH=feat/y   # create worktrees/x--feat-y, print its path (REPO=factory for this repo)
 make verify DIR=worktrees/x--feat-y  # lint, docs check, test; pushes are blocked until this passes
 make docs-check        # broken links, paths and make targets in every clone's docs, the architecture deck's repo list, and the repo standard
