@@ -62,9 +62,7 @@ repos:
 
   - repo: local
     hooks:
-      # This repo's docs link to each other's headings a lot: keep those whole.
-      # Paths and make targets aren't checked here, since these docs mostly
-      # name other repos' files and targets.
+      # Links and anchors only: these docs mostly name other repos' files and targets.
       - id: docs-check
         name: docs-check (links)
         entry: scripts/docs-check.py --only links

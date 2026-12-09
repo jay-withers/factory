@@ -3,30 +3,9 @@
 
     scripts/docs-check.py [--base REF] [--only KIND] [DIR ...]
 
-For every tracked (or new, unignored) *.md file in each DIR's repo it checks:
-
-- links: `[text](path)`, `[text](path#heading)` and `[text](#heading)` point
-  at a file that exists and, for a Markdown target, a heading it has;
-- paths: inline code that looks like a repo path with a directory in it
-  (`scripts/verify.sh`, `docs/`) exists: from the repo root, from the doc's
-  own directory, or as the tail of some path in the repo (`api/main.py`
-  for app/api/main.py);
-- make: `make <target>` in inline code or a code block is a target the
-  repo's Makefile has (when it has one and the command isn't `make -C`).
-
-Paths and make targets are heuristic: docs also name other repos' files and
-targets. So with `--base REF` (what scripts/verify.sh passes: the branch the
-change will merge into) only problems the change *adds* fail; older ones are
-printed as warnings. Without it, everything found fails, which is what
-`make docs-check` uses for an estate-wide audit.
-
-This catches the mechanical half of doc drift (a renamed script, a dropped
-make target, a moved doc, a retitled heading). Whether the prose is still
-true is the docs step in the /change and /sweep skills.
-
-A line containing `docs-check: ignore` is skipped, as is the line after one
-containing `docs-check: ignore-next-line` (put either in an HTML comment).
-CHANGELOG.md is skipped: it records the past.
+Paths and make targets are heuristic, so with --base only problems the change
+adds fail; older ones warn. `docs-check: ignore` skips a line, and
+`docs-check: ignore-next-line` the one after.
 """
 
 from __future__ import annotations
@@ -50,8 +29,7 @@ KINDS = ("links", "paths", "make")
 LINK = re.compile(r"\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
 REFDEF = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)")
 INLINE_CODE = re.compile(r"(?<!`)`([^`\n]+)`(?!`)")
-# `make`, then flags (with the argument of those that take one) and VAR=value
-# assignments, then the first target.
+# `make`, then flags and VAR=value assignments, then the first target.
 MAKE = re.compile(
     r"(?:^|[\s;&|(])make((?:\s+(?:-[CfIjloW]\s+\S+|-\S+|[\w.-]+=\S*))*)\s+([A-Za-z0-9][\w.-]*)(?![\w.=-])"
 )
@@ -81,8 +59,7 @@ class Problem:
         return (self.kind, self.ref, self.why)
 
 
-# A git hook (pre-commit runs this as one) exports GIT_DIR, GIT_INDEX_FILE and
-# friends, which would point every `git -C <dir>` here at the hook's repo.
+# A git hook exports GIT_DIR and friends, which would point every `git -C <dir>` at the hook's repo.
 GIT_ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 
 

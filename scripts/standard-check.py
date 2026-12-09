@@ -3,19 +3,8 @@
 
     scripts/standard-check.py [--repos DIR] [--summary] [REPO ...]
 
-Reads each repo under DIR (default: repos/ of the main checkout) and prints
-one line per way it falls short of the standard, as `repo: rule: detail`.
-Only file-level facts are checked: no network, no git history. With REPO
-names, only those repos; with --summary, one line saying how many findings
-in how many repos (what the session sync hook prints).
-
-What a check can't tell from the files (prose, design, whether an exception
-is still deliberate) stays the reader's job. The deliberate exceptions the
-standard names are in EXCEPTIONS below, each with the doc section that says
-so: change the doc and this together.
-
-Exit status: 0 when nothing is found, 1 when something is, 2 when there are
-no clones to read.
+File-level facts only. EXCEPTIONS mirrors the doc: change both together.
+Exit status: 0 when nothing is found, 1 when something is, 2 with no clones.
 """
 
 from __future__ import annotations
@@ -92,8 +81,7 @@ ARG_REF = re.compile(r"\$\{?(\w+)\}?")
 MODULE = re.compile(r'^\s*module\s+"[^"]*"\s*\{', re.M)
 MODULE_SOURCE = re.compile(r'^[ \t]*source[ \t]*=[ \t]*"([^"]*)"(.*)$', re.M)
 MODULE_VERSION = re.compile(r"^[ \t]*version[ \t]*=", re.M)
-# Exactly the form jay-withers/renovate's custom manager reads: a SHA pin in
-# any other form is never moved, since the terraform manager's copy is off.
+# The form jay-withers/renovate's custom manager reads; any other SHA pin is never moved.
 GITHUB_SOURCE = "git::https://github.com/"
 GIT_SHA_SOURCE = re.compile(r"^git::https://github\.com/[^/\"?]+/[^/\"?]+?(\.git)?(//[^?\"]*)?\?ref=[0-9a-f]{40}$")
 VERSION_COMMENT = re.compile(r"^[ \t]*#[ \t]*v?[0-9]")
@@ -110,8 +98,6 @@ def read(path: Path) -> str:
     except (OSError, UnicodeDecodeError):
         return ""
 
-
-# --- Every repo ------------------------------------------------------------
 
 
 def check_files(repo: Path) -> list[tuple[str, str]]:
@@ -195,8 +181,6 @@ def check_claude_md(repo: Path) -> list[tuple[str, str]]:
     return []
 
 
-# --- Workflows -------------------------------------------------------------
-
 
 def workflow_jobs(text: str) -> dict[str, set[str]]:
     """Each job's own keys, from the block-style YAML every repo uses."""
@@ -259,8 +243,7 @@ def check_workflows(repo: Path) -> list[tuple[str, str]]:
             found.append(("workflow-name", f"{name}: runs only on a cron, so schedule-"))
         top = {m.group(1) for line in text.splitlines() if (m := TOP_KEY.match(line))}
         jobs = workflow_jobs(text)
-        # A shared workflow's jobs get no more than the caller grants, so only
-        # a workflow that is triggered sets the default.
+        # A shared workflow's jobs get no more than the caller grants.
         if "permissions" not in top and not is_reusable_only(text):
             found.append(("workflow-permissions", f"{name}: no top-level permissions:"))
         # Applies, plans and drift checks of one state queue, never overlap.
@@ -282,8 +265,6 @@ def check_workflows(repo: Path) -> list[tuple[str, str]]:
         found.append(("workflow-version", f"jay-withers/workflows called at {len(tags)} tags: {spread}"))
     return found
 
-
-# --- Pinned to content ----------------------------------------------------
 
 
 def repo_files(repo: Path, top: str = ""):
@@ -377,8 +358,6 @@ def check_module_pins(repo: Path) -> list[tuple[str, str]]:
     return found
 
 
-# --- Terraform repos -------------------------------------------------------
-
 
 def terraform_roots(repo: Path) -> list[Path]:
     """Directories holding a versions.tf, examples aside."""
@@ -448,8 +427,6 @@ def lock_ignored(repo: Path, lock: Path) -> bool:
         return False
 
 
-# --- App repos -------------------------------------------------------------
-
 
 def is_app(repo: Path) -> bool:
     """A Container Apps app: it publishes an image and has its own Terraform."""
@@ -467,8 +444,6 @@ def check_app(repo: Path) -> list[tuple[str, str]]:
         found.append(("app-env-example", "no .env.example"))
     return found
 
-
-# --- Running it ------------------------------------------------------------
 
 
 def check_repo(repo: Path, canonical_commitlint: str | None, canonical_script: bytes | None) -> list[tuple[str, str]]:

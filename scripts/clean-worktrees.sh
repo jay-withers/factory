@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# Remove each worktree whose PR has been merged or closed, and its local
-# branch. Asks GitHub rather than `git branch --merged`, because every repo
-# squash-merges, so a merged branch's commits never appear on main. A worktree
-# with uncommitted changes is always kept.
+# Remove each worktree whose PR is merged or closed. Asks GitHub, not `git branch --merged`:
+# squash merges never put a branch's commits on main. A dirty worktree is always kept.
 set -euo pipefail
 
 owner="${FACTORY_OWNER:-jay-withers}"
@@ -29,8 +27,7 @@ for worktree in "$root"/worktrees/*/; do
     continue
   fi
 
-  # The repo the worktree belongs to: repos/<repo> for most, but this repo
-  # itself for factory's own worktrees, which have no clone under repos/.
+  # factory's own worktrees have no clone under repos/.
   common="$(git -C "$worktree" rev-parse --path-format=absolute --git-common-dir)"
   git --git-dir="$common" worktree remove "$worktree"
   git --git-dir="$common" branch --quiet -D "$branch"

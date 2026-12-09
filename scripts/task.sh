@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
-# Start a task: create worktrees/<repo>--<branch> on a new branch cut from the
-# repo's freshly fetched default branch, and print its path. Every change is
-# made in a worktree like this, never in repos/<name>, so tasks can run side by
-# side and the clones stay clean mirrors that `make sync` can fast-forward.
+# Create worktrees/<repo>--<branch> from the freshly fetched default branch and print its path.
 set -euo pipefail
 
 if [[ $# -ne 2 ]]; then
@@ -14,8 +11,7 @@ branch="$2"
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 dir="$root/repos/$repo"
-# factory itself has no clone under repos/: its worktrees come from this
-# checkout, so a change elsewhere can ship its factory doc updates alongside.
+# factory has no clone under repos/: its worktrees come from this checkout.
 [[ "$repo" == factory ]] && dir="$root"
 worktree="$root/worktrees/$repo--${branch//\//-}"
 

@@ -1,42 +1,11 @@
 #!/usr/bin/env python3
 """Claude Code PreToolUse hook for the persona subagents: `persona-guard.py <persona>`.
 
-Each persona in .claude/agents/ runs this on its Bash, Read, Grep and Glob
-calls. It blocks, for every persona:
-
-- acting on GitHub: `git push`, and any `gh` that isn't on the read-only
-  list (view, list, diff, checks, status, search, `secret`/`variable list`,
-  `api` GET with no body). Anything unknown is blocked;
-- getting credentials: `gh auth` other than `status` (and never with
-  `--show-token`), `git credential`, any path or glob into a credential
-  store (gh, gcloud, Azure, SSH, kube, Docker, Claude, git-credentials,
-  netrc, Terraform), a recursive search from a directory above one, reading
-  or sourcing a `.env` or `.env.*` other than `.env.example`,
-  `docker compose config`, and dumping the environment (`printenv`, bare
-  `env`, bare `set`/`export`);
-- sending data out: curl/wget to anything but localhost with a body, an
-  upload, or a `$var`/`$(...)` in its arguments;
-- for every persona but `developer`: `git commit` and the other commands
-  that change history (merge, rebase, reset, tag, stash, ...). An unknown
-  persona gets the strictest rules.
-
-This stops a confused or prompt-injected agent from doing those things by
-the obvious spellings, including inside `bash -c '...'`, `$(...)`, after
-`cd x &&`, behind `env X=1`, `sudo` and similar wrappers. It is not a
-defence against hostile code: `python -c`, a script file or a git alias
-goes straight round it. Containing that is the Bash sandbox's job.
-
-Known gaps short of that:
-- the hook fails open if it can't run at all: a missing script or a broken
-  `python3` exits non-2, which Claude Code treats as "allow". Inside the
-  hook every error blocks;
-- `grep -r` across a project can still cross a `.env` (rg skips gitignored
-  files, grep doesn't);
-- `gh api graphql` is blocked even for queries, since they need `-f`.
-
-Quoted prose is not a command: `echo "never git push"` and
-`grep -rn "gh pr create" docs/` pass, and heredoc bodies are data. Exit 2
-blocks the call and shows stderr to Claude; exit 0 allows it.
+Blocks acting on GitHub, reaching credentials and sending data out by the
+obvious spellings, and history changes for every persona but `developer`.
+Not a defence against hostile code (`python -c` goes straight round it):
+that is the Bash sandbox's job. It fails open if it can't run at all.
+Exit 2 blocks the call and shows stderr to Claude.
 """
 
 import json
@@ -48,8 +17,7 @@ import sys
 COMMITTERS = {"developer"}
 
 SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
-# Commands that run the rest of their arguments as a command, with their
-# options that take a separate value.
+# Commands that run the rest of their arguments as a command, with their value-taking options.
 WRAPPERS = {
     "env": {"-u", "--unset", "-C", "--chdir", "-S", "--split-string"},
     "sudo": {"-u", "--user", "-g", "--group", "-h", "--host", "-p", "--prompt",
@@ -66,9 +34,7 @@ REDIRECTS = {"<", ">", ">>", "<>", ">&", "<&", ">|", "&>", "&>>", "<<<"}
 # Shell words that can come before a command in the same simple command.
 KEYWORDS = {"if", "then", "elif", "else", "while", "until", "do", "!", "{", "}", "fi", "done"}
 
-# gh <group> <sub> that only read; None allows every subcommand of a group.
-# Anything else, a known writer or an unknown name, is blocked. `api` is
-# checked on its own (GET only), and `auth status` must not print the token.
+# gh <group> <sub> that only read; None allows the whole group. Anything else is blocked.
 GH_READ = {
     "pr": {"view", "list", "diff", "checks", "status"},
     "issue": {"view", "list", "status"},
@@ -109,8 +75,7 @@ SECRET_STORES = [
 ]
 GLOB_CHARS = set("*?[")
 
-# Recursive searchers: options that take a value, and those that give the
-# pattern (so the first positional is a path, not the pattern).
+# Options that give the pattern make the first positional a path, not the pattern.
 SEARCHERS = {
     "grep": {"-e", "-f", "-m", "-A", "-B", "-C", "-d", "-D", "--regexp", "--file",
              "--max-count", "--after-context", "--before-context", "--context"},
@@ -132,8 +97,7 @@ READERS = {
     "jq", "yq", "diff", "source", ".", "view", "vi", "vim", "nano", "dotenv",
 }
 
-# curl/wget long options that send a body, and the ones that take a value
-# (so the value isn't mistaken for the URL).
+# curl/wget body options, and the ones that take a value (so it isn't mistaken for the URL).
 LONG_BODY = {"--data", "--data-raw", "--data-binary", "--data-urlencode",
              "--data-ascii", "--json", "--form", "--form-string", "--upload-file",
              "--post-data", "--post-file", "--body-data", "--body-file"}
