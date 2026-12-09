@@ -680,7 +680,9 @@ still issues readable OIDC subjects, not the immutable form.
   PRs (which can't run hooks) failed pre-commit for a month, and the
   transitive Python dependencies they carried, CVE fixes included, never
   merged.
-- **Azure/naming slugs:** a user-assigned identity is `uai-…`, not `id-…`.
+- **Name slugs** (each repo's `terraform/locals.naming.tf`, the archived
+  Azure/naming module's formula written out): a user-assigned identity is
+  `uai-…`, not `id-…`.
 - **Moving a resource group to github-repos goes import first.** Add
   `create_resource_groups = true` and an `import` block for the group in
   github-repos and apply it, then drop it from the repo with
