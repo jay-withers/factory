@@ -50,6 +50,14 @@ covers the cleanup half. Anything bigger is a follow-up you report, not do.
 Anything you decide to leave gets a comment beside the code, or a line under
 the repo's CLAUDE.md `## Decisions not to re-litigate` for a wider call.
 
+## Comments
+
+Write code that reads without them. Add a comment only for a non-obvious
+*why* (a trap, a constraint, a deliberate odd choice), in a line or two. Never
+restate what the code says, narrate history ("was X, now Y": that belongs in
+the commit), or point at other files. Remove comments your change makes
+redundant.
+
 ## When the lead sends defects or review findings
 
 Fix each one that holds up, adding a regression test for each real bug. For

@@ -55,6 +55,12 @@ Repo settings (merge methods, the "Protect main" ruleset, required checks,
 description, topics) are never set in the repo. They live in
 `repos/github-repos/terraform/terraform.tfvars`.
 
+- **Comments are the exception.** The code should read the way a careful
+  developer writes it: a comment only for a non-obvious *why*, in a line or
+  two. No comments that restate the code, narrate history (commits hold that)
+  or cross-reference other files. The same goes for CLAUDE.md and README
+  prose: say what a reader needs, once.
+
 ## Workflows
 
 The name says when it mainly runs: `ci-` on pull requests, `cd-` after merge,
