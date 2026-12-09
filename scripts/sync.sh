@@ -1,15 +1,7 @@
 #!/usr/bin/env bash
-# Clone every non-archived repo under $FACTORY_OWNER into repos/<name>, and
-# fast-forward the ones already there. A clone that is dirty or not on its
-# default branch is reported and left alone - this never stashes, resets or
-# switches branches, so it can't lose work. Also writes CATALOG.md (gitignored),
-# which CLAUDE.md imports so Claude starts every session knowing the estate.
-# Where .claude/settings.local.json turns on Claude Code's Bash sandbox, it
-# then refreshes the sandbox's denyWrite list to cover every clone's git hooks
-# and config (scripts/sandbox-denies.py).
-#
-# Descriptions and topics come from GitHub, which Terraform in github-repos
-# sets from terraform.tfvars, so this list can't drift from that one.
+# Clone or fast-forward every non-archived repo under $FACTORY_OWNER into repos/, and write
+# CATALOG.md. A dirty clone or one off its default branch is reported and left alone, so this
+# can never lose work.
 set -euo pipefail
 
 owner="${FACTORY_OWNER:-jay-withers}"
@@ -25,7 +17,7 @@ json="$(gh repo list "$owner" --no-archived --limit 200 \
 install_hooks() {
   local dir="$1"
   [[ -f "$dir/.pre-commit-config.yaml" ]] || return 0
-  # Hooks live in the clone's .git, so every worktree made from it shares them.
+  # In the clone's .git, so every worktree made from it shares them.
   if [[ ! -f "$dir/.git/hooks/pre-commit" ]]; then
     (cd "$dir" && pre-commit install && pre-commit install --hook-type commit-msg) >/dev/null ||
       echo "  ! $(basename "$dir"): pre-commit install failed"
@@ -60,7 +52,6 @@ while IFS=$'\t' read -r name default; do
   fi
 done < <(jq -r '.[] | [.name, (.defaultBranchRef.name // "main")] | @tsv' <<<"$json")
 
-# Clones of repos that have since been archived or deleted.
 for dir in "$repos_dir"/*/; do
   [[ -d "$dir" ]] || continue
   name="$(basename "$dir")"
@@ -87,8 +78,6 @@ done
   ' <<<"$json"
 } >"$root/CATALOG.md"
 
-# Keep the Bash sandbox (if this machine turns it on) out of every clone's
-# .git/hooks and .git/config.
 "$root/scripts/sandbox-denies.py" "$root" || echo "! sandbox denies not updated"
 
 echo "Synced $(jq 'length' <<<"$json") repos; catalogue written to CATALOG.md"

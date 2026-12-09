@@ -3,21 +3,9 @@
 
     scripts/architecture-check.py [--catalog CATALOG.md] [--self NAME] [DOC]
 
-The estate map is the Mermaid block in DOC (default docs/architecture.md)
-containing a `%% estate-map` comment. Every node declared in it, as
-`name["label"]` (or with `(`, `{` or `>` brackets) on its own line, must be a
-repo in CATALOG.md, and every repo in CATALOG.md must be one of those nodes.
-This repo must be on it too, though the catalogue leaves it out. Edges and
-inline declarations (`a["a"] --> b`) don't count: give each repo its own line.
-
-So adding, archiving or renaming a repo fails this until the deck is
-updated. It runs at every session sync (scripts/hooks/session-sync.sh, as a
-warning), in `make docs-check`, and in scripts/verify.sh for a factory
-worktree. Whether the rest of the deck is still true is the docs step in
-/change: this only catches the repo list.
-
-Exit status: 0 when the map matches, 1 when it doesn't, 2 when the catalogue
-or the map can't be read.
+Each repo needs its own `name["label"]` line in the `%% estate-map` block:
+edges and inline declarations don't count. Exit status: 0 when the map
+matches, 1 when it doesn't, 2 when the catalogue or the map can't be read.
 """
 
 from __future__ import annotations

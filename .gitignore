@@ -9,8 +9,7 @@ Thumbs.db
 !.vscode/settings.json
 !.vscode/tasks.json
 
-# Environment / secrets — never commit these; gitleaks (pre-commit and CI)
-# scans every commit as a backstop.
+# Never committed; gitleaks scans every commit as a backstop.
 .env
 .env.*
 !.env.example

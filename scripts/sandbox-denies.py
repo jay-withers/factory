@@ -1,22 +1,11 @@
 #!/usr/bin/env python3
-"""Keep the Bash sandbox's denyWrite list covering every clone's git hooks.
+"""Keep the Bash sandbox's denyWrite list covering every clone's git hooks and config.
 
     scripts/sandbox-denies.py [ROOT]
 
-ROOT is the factory checkout (default: the one this script lives in). When
-ROOT/.claude/settings.local.json turns on Claude Code's Bash sandbox (it has a
-top-level `sandbox` object), this sets `sandbox.filesystem.denyWrite` to the
-hand-added entries already there, in their order, followed by
-`ROOT/repos/<name>/.git/hooks` and `ROOT/repos/<name>/.git/config` for every
-clone, sorted by name. That stops sandboxed code planting a hook (or setting
-core.hooksPath) that a later unsandboxed `git commit` in the clone would run.
-The paths are literal because on Linux the sandbox silently ignores a
-mid-path `*` glob. Entries for clones that have gone are dropped.
-
-Without the file or its `sandbox` object this does nothing: machines without
-the sandbox stay untouched. scripts/sync.sh runs it after every sync. It
-always exits 0, warning on stderr when the file isn't valid JSON, so a broken
-settings file never fails a sync.
+Stops sandboxed code planting a hook that a later unsandboxed `git commit`
+would run. Paths are literal: on Linux the sandbox ignores a mid-path `*`.
+Always exits 0, so a broken settings file never fails a sync.
 """
 
 from __future__ import annotations

@@ -1,17 +1,11 @@
 #!/usr/bin/env bash
-# Make sure gh is logged in (`make login`): asks for a GitHub login, points
-# git at that login for github.com, then runs make sync. Does nothing once
-# logged in. Safe to hook into ~/.bashrc: it stays quiet in non-interactive
-# shells.
+# Make sure gh is logged in (`make login`). Safe in ~/.bashrc: quiet in non-interactive shells.
 set -euo pipefail
 
 [[ -t 0 && -t 1 ]] || exit 0
 
-# A stored token is not a working one: `gh auth token` succeeds on a token
-# GitHub has revoked, which twice left every gh call and push failing with 401
-# while new terminals stayed silent. So check it against the API - but only a
-# 401 means "log in again"; a network failure or timeout must not prompt every
-# terminal opened offline.
+# `gh auth token` succeeds on a revoked token, so check against the API. Only a 401 prompts:
+# an offline terminal must stay quiet.
 if gh auth token >/dev/null 2>&1; then
   err="$(timeout 5 gh api user --silent 2>&1 >/dev/null)" && exit 0
   [[ "${err}" == *"HTTP 401"* || "${err}" == *"Bad credentials"* ]] || exit 0
