@@ -20,6 +20,7 @@ PR ──► required checks ──► merge (you, or Renovate auto-merge)
          │                    │                                 └─ gate: Renovate's, no lock-file major, nothing held?
          │                    │                                      ├─ yes ──► deploy: `make deploy IMAGE_TAG=<tag>` to dev
          │                    │                                      │            └─ `make smoke` ──► fails? roll back
+         │                    │                                      ├─ only your docs/chore commits ──► no deploy, no hold
          │                    │                                      └─ no ──► `deploy-pending` issue
          │                    │                                                └─ you: run cd-publish with the tag ──► deploy
          │                    │
@@ -41,7 +42,9 @@ PR ──► required checks ──► merge (you, or Renovate auto-merge)
 - **Only routine Renovate releases deploy themselves** (workflows v1.17.0+).
   The shared deploy's `gate` job holds a release that a person merged, one
   whose `uv.lock` moves a package up a major version (a minor, below 1.0),
-  and any release while an earlier one is held. See
+  and any release while an earlier one is held. A person's release whose
+  commits since the last tag are all `docs`/`style`/`test`/`ci`/`chore`
+  (not `(deps)`) neither deploys nor holds (v1.43.0+). See
   [What waits for you](#what-waits-for-you-and-how-you-hear-about-it).
 - **Infrastructure:** `cd-terraform` plans dev on any merge that touches
   `terraform/**` but **applies only when you run it by hand** (Actions → Run
@@ -282,15 +285,19 @@ repo-agent's weekly digest lists it (`delivery.terraform_pending`). Review the
 plan, then run `cd-terraform` from the Actions tab: that applies it and closes
 the issue. No labels, no blocked PRs.
 
-**Your app changes, and Renovate's majors, are deployed by hand.** The
-image is built and pushed on merge, but a held release opens a
+**Your app changes, and Renovate's majors, are deployed by hand.** Your
+`docs:`, `style:`, `test:`, `ci:` and `chore:` releases are the exception
+(workflows v1.43.0+, `skip-types`, when every commit since the last tag is
+one or Renovate's): they neither deploy nor hold, and go live with the next
+release. The image is built and pushed on merge, but a
+held release opens a
 **`deploy-pending`** issue (one per environment and app) naming the tag and
 any major updates. Run `cd-publish` from the Actions tab with that tag: it
 deploys, smoke-tests, and closes the issue. A later merge moves the issue to
 the newer tag, which carries everything before it, and while it's open
 Renovate's releases wait there too. Deploying a tag that contains the held
 one closes it as well. So does deploying an earlier tag, when every commit
-from there to the held one is Renovate's and the lock files show no major
+from there to the held one is Renovate's (or a skip type) and the lock files show no major
 across them (workflows v1.41.2+). That covers a Renovate release landing on
 top of yours before you deploy. The closing comment names what's left, and
 it goes live with the next Renovate release that publishes without a major
