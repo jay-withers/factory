@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -82,6 +83,23 @@ USES_WORKFLOWS = re.compile(
 )
 TOP_KEY = re.compile(r"^([A-Za-z_][\w-]*):")
 KEY = re.compile(r"^( +)([A-Za-z_][\w-]*):")
+USES = re.compile(r"^\s*(?:-\s*)?uses:\s*['\"]?([^\s'\"#]+)['\"]?\s*(#\s*\S+)?")
+DIGEST = re.compile(r"@sha256:[0-9a-f]{64}$")
+DOCKERFILE = re.compile(r"^(Dockerfile(\.(?!md$)[^/]+)?|[^/]+\.Dockerfile)$")
+FROM = re.compile(r"^\s*FROM\s+((?:--\S+\s+)*)(\S+)(?:\s+AS\s+(\S+))?", re.I)
+ARG = re.compile(r"^\s*ARG\s+(\w+)=['\"]?([^'\"\s]*)", re.I)
+ARG_REF = re.compile(r"\$\{?(\w+)\}?")
+MODULE = re.compile(r'^\s*module\s+"[^"]*"\s*\{', re.M)
+MODULE_SOURCE = re.compile(r'^[ \t]*source[ \t]*=[ \t]*"([^"]*)"(.*)$', re.M)
+MODULE_VERSION = re.compile(r"^[ \t]*version[ \t]*=", re.M)
+# Exactly the form jay-withers/renovate's custom manager reads: a SHA pin in
+# any other form is never moved, since the terraform manager's copy is off.
+GITHUB_SOURCE = "git::https://github.com/"
+GIT_SHA_SOURCE = re.compile(r"^git::https://github\.com/[^/\"?]+/[^/\"?]+?(\.git)?(//[^?\"]*)?\?ref=[0-9a-f]{40}$")
+VERSION_COMMENT = re.compile(r"^[ \t]*#[ \t]*v?[0-9]")
+CKV_TF_1_SKIP = re.compile(r"#\s*checkov:skip=CKV_TF_1\b")
+# Dependencies and tool caches, never the repo's own files.
+NOT_OURS = {".git", "node_modules", ".terraform", ".venv"}
 REQUIRED_VERSION = re.compile(r'required_version\s*=\s*"([^"]*)"')
 PROVIDER_VERSION = re.compile(r'\bversion\s*=\s*"([^"]*)"')
 
@@ -265,6 +283,100 @@ def check_workflows(repo: Path) -> list[tuple[str, str]]:
     return found
 
 
+# --- Pinned to content ----------------------------------------------------
+
+
+def repo_files(repo: Path, top: str = ""):
+    """Every file under repo/top, dependencies and tool caches aside."""
+    for dirpath, dirs, files in os.walk(repo / top):
+        dirs[:] = sorted(d for d in dirs if d not in NOT_OURS)
+        for f in sorted(files):
+            yield Path(dirpath, f)
+
+
+def line_of(text: str, pos: int) -> int:
+    return text.count("\n", 0, pos) + 1
+
+
+def check_action_pins(repo: Path) -> list[tuple[str, str]]:
+    """Every external action or reusable workflow by SHA, its tag as a comment."""
+    files = sorted((repo / ".github" / "workflows").glob("*.y*ml")) + [
+        p for p in repo_files(repo, ".github/actions") if p.name in ("action.yml", "action.yaml")]
+    found = []
+    for path in files:
+        for n, line in enumerate(read(path).splitlines(), 1):
+            if not (m := USES.match(line)) or USES_WORKFLOWS.search(line):
+                continue  # jay-withers/workflows is workflow-pin's
+            ref, tag = m.group(1), m.group(2)
+            if ref.startswith(("./", "$/", "${{")):
+                continue  # this repo, at this commit, or chosen at run time
+            if ref.startswith("docker://"):
+                pinned = bool(DIGEST.search(ref))
+            else:
+                pinned = bool(SHA_PIN.match(ref.rpartition("@")[2])) and bool(tag)
+            if not pinned:
+                found.append(("action-pin", f"{path.relative_to(repo)}:{n}: {ref} is not a SHA with its tag as a comment"))
+    return found
+
+
+def check_docker_pins(repo: Path) -> list[tuple[str, str]]:
+    """Every FROM by digest, directly or through an ARG's default."""
+    found = []
+    for path in repo_files(repo):
+        if not DOCKERFILE.match(path.name):
+            continue
+        lines = read(path).splitlines()
+        args = {m.group(1): m.group(2) for line in lines if (m := ARG.match(line))}
+        stages: set[str] = set()
+        for n, line in enumerate(lines, 1):
+            if not (m := FROM.match(line)):
+                continue
+            image = m.group(2)
+            resolved = ARG_REF.sub(lambda a: args.get(a.group(1), a.group(0)), image)
+            if resolved.lower() != "scratch" and resolved.lower() not in stages \
+                    and not DIGEST.search(resolved):
+                found.append(("docker-pin", f"{path.relative_to(repo)}:{n}: FROM {image} is not pinned by digest (@sha256:)"))
+            if m.group(3):
+                stages.add(m.group(3).lower())
+    return found
+
+
+def module_source_problem(source: str, rest_of_line: str) -> str | None:
+    """Why a module source isn't one Renovate can move, or None."""
+    if not source.startswith(GITHUB_SOURCE):
+        return "is not git::https://github.com/<owner>/<repo>"
+    if not GIT_SHA_SOURCE.match(source):
+        return "is not pinned by ?ref=<40-hex SHA> alone"
+    if not VERSION_COMMENT.match(rest_of_line):
+        return "has no `# <version>` comment on its line"
+    return None
+
+
+def check_module_pins(repo: Path) -> list[tuple[str, str]]:
+    """Every non-local module from git at a SHA, its tag as a comment, and no CKV_TF_1 skip."""
+    found = []
+    for path in repo_files(repo, "terraform"):
+        if path.suffix != ".tf":
+            continue
+        text, rel = read(path), path.relative_to(repo)
+        here: list[tuple[int, str]] = []
+        for m in MODULE.finditer(text):
+            start, body = m.end(), braced_from(text, m.end())
+            if not (s := MODULE_SOURCE.search(body)):
+                continue
+            source = s.group(1)
+            if source.startswith(("./", "../")):
+                continue
+            if problem := module_source_problem(source, s.group(2)):
+                here.append((line_of(text, start + s.start(1)), f"module source {source} {problem}"))
+            if source.startswith("git::") and (v := MODULE_VERSION.search(body)):
+                here.append((line_of(text, start + v.end()), "a git module source takes no version argument"))
+        here += [(line_of(text, m.start()), "checkov:skip=CKV_TF_1 turns off the module pin check")
+                 for m in CKV_TF_1_SKIP.finditer(text)]
+        found += [("tf-module-pin", f"{rel}:{n}: {why}") for n, why in sorted(here)]
+    return found
+
+
 # --- Terraform repos -------------------------------------------------------
 
 
@@ -312,9 +424,12 @@ def normalise_constraint(text: str) -> str:
 def braced(text: str, name: str) -> str:
     """The body of the first `name { ... }` block, whatever its layout."""
     m = re.search(rf"\b{name}\s*\{{", text)
-    if not m:
-        return ""
-    depth, start = 1, m.end()
+    return braced_from(text, m.end()) if m else ""
+
+
+def braced_from(text: str, start: int) -> str:
+    """The body of the block whose `{` ends just before start."""
+    depth = 1
     for i in range(start, len(text)):
         depth += {"{": 1, "}": -1}.get(text[i], 0)
         if depth == 0:
@@ -360,7 +475,8 @@ def check_repo(repo: Path, canonical_commitlint: str | None, canonical_script: b
     found = (
         check_files(repo) + check_makefile(repo) + check_pre_commit(repo)
         + check_renovate(repo) + check_commitlint(repo, canonical_commitlint)
-        + check_claude_md(repo) + check_workflows(repo)
+        + check_claude_md(repo) + check_workflows(repo) + check_action_pins(repo)
+        + check_docker_pins(repo) + check_module_pins(repo)
         + check_terraform(repo, canonical_script) + check_app(repo)
     )
     excused = EXCEPTIONS.get(repo.name, {})

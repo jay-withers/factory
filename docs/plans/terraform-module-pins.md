@@ -1,6 +1,6 @@
 # Terraform modules: off the registry's floating ranges
 
-**Status:** in progress
+**Status:** done (2026-12-09), apart from the follow-ups below
 **Owner of decisions:** the user. Open questions below need their answer.
 
 ## Why
@@ -69,12 +69,12 @@ None.
 
 | # | Repo | Change | Criteria it delivers | PR | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1 | factory | This plan | - | | |
-| 2 | observability | Pilot: local names replace `Azure/naming` | 1, 2 | | |
-| 3 | career, health, finances, security-testing, repo-agent, azure-container-apps, github-repos, template-repo-terraform-root, azure-landingzone | Same, one PR each | 1, 2 | | |
-| 4 | renovate | Custom manager for SHA-pinned Terraform git modules | 4 | | |
-| 5 | azure-landingzone | AVM calls pinned by SHA, `CKV_TF_1` back on | 3 | | |
-| 6 | factory | repo-standard rule and `standard-check.py` | 5 | | |
+| 1 | factory | This plan | - | factory#111 | merged |
+| 2 | observability | Pilot: local names replace `Azure/naming` | 1, 2 | observability#190 | merged |
+| 3 | career, health, finances, security-testing, repo-agent, azure-container-apps, github-repos, template-repo-terraform-root, azure-landingzone | Same, one PR each | 1, 2 | career#267, health#355, finances#301, security-testing#150, repo-agent#219, azure-container-apps#118, github-repos#185, template-repo-terraform-root#121, azure-landingzone#125 | merged |
+| 4 | renovate | Custom manager for SHA-pinned Terraform git modules | 4 | renovate#111 | merged |
+| 5 | azure-landingzone | AVM calls pinned by SHA, `CKV_TF_1` back on | 3 | azure-landingzone#130 | merged |
+| 6 | factory | repo-standard rules and `standard-check.py`: `tf-module-pin` (registry source, git source not in the custom manager's form, `version` on a git source, `CKV_TF_1` skip), plus `action-pin` and `docker-pin` so every other reference stays content-pinned too | 5 | this PR | |
 
 Every Terraform PR's plan has to show criterion 2 before it merges. Each
 merge opens a `terraform-pending` issue (the destroyed `random_string`s
@@ -91,3 +91,11 @@ count as changes) for the user to apply; azure-landingzone's `bootstrap` is
 - **Renovate never sees the pins**: the dependency dashboard in
   azure-landingzone shows whether it does after step 4. If not, fall back to
   exact registry versions.
+
+## Follow-ups
+
+- Apply the `terraform-pending` plans (state-only `random_string` destroys) and
+  run `make apply` in azure-landingzone's `bootstrap`.
+- After those applies, drop the now-unused `random` provider from observability,
+  health, repo-agent, azure-container-apps, github-repos and azure-landingzone.
+- terraform-root-aks and market-agent (parked) still call registry modules.

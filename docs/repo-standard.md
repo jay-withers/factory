@@ -26,7 +26,7 @@ names: change one, change the other.
 | `mise.lock` | Each tool's download URL and checksum, per platform | CI installs `--locked` when it exists; Renovate regenerates it in mise PRs; after a hand edit of `mise.toml`, run `mise lock` |
 | `.vscode/extensions.json` | Recommended VS Code extensions | |
 | `.editorconfig`, `.gitattributes` | LF, UTF-8, final newline; binaries marked | template-repo-base's, so editors agree with the hooks before they run |
-| `.github/workflows/` | Thin callers of `jay-withers/workflows`, pinned by SHA | See below |
+| `.github/workflows/` | Thin callers of `jay-withers/workflows`, pinned by SHA | See below. Every other action too |
 
 The base hooks, from `pre-commit/pre-commit-hooks`: `trailing-whitespace`,
 `end-of-file-fixer`, `mixed-line-ending`, `check-yaml`,
@@ -94,6 +94,13 @@ Rules that hold everywhere:
   `CLOUDFLARE_API_TOKEN`, github-repos' `TF_GITHUB_TOKEN`): without it the
   called job sees none. Those repos have no repository secrets, so nothing
   else passes.
+- **Every `uses:` is pinned to a commit SHA, its tag as a comment**
+  (`actions/checkout@<40-hex> # v6.0.1`), in workflows and in any
+  `.github/actions/*/action.yml`: Renovate's digest pinning writes that form.
+  Only `./` (this repo), `$/` (this repo at the calling file's commit), an
+  expression, or a `docker://` image by `@sha256:` digest goes without one.
+  `standard-check.py` reports the rest as `action-pin` (and
+  `jay-withers/workflows` calls as `workflow-pin`).
 - **Pins move through Renovate**, not by hand, unless a fix can't wait for
   Monday. Its `github-actions` group moves every `jay-withers/workflows`
   call in a repo in one PR, so all of a repo's calls sit on **one tag**. A
@@ -136,9 +143,19 @@ Terraform's own version comes from `mise.toml`, like every tool.
 - **Versions:** `required_version = ">= 1.9"`, and providers pinned
   `~> MAJOR.0` (`azurerm ~> 4.0`, `random ~> 3.0`), never an open `>=`.
   The lock file holds the exact version; Renovate moves both.
+- **Modules are pinned to a commit, never taken from the registry.** The
+  lock file locks providers, not modules, so a module source is
+  `git::https://github.com/<owner>/<repo>.git[//subdir]?ref=<40-hex SHA>` with
+  the tag as a comment on the same line (`# v0.4.1`), and no `version`
+  argument. That is the only form jay-withers/renovate's custom manager reads
+  and moves; any other is never updated. Local sources (`./`, `../`) are
+  fine. `standard-check.py` reports a registry source, any other git form and
+  a `checkov:skip=CKV_TF_1` as `tf-module-pin`. See
+  [plans/terraform-module-pins.md](plans/terraform-module-pins.md).
 - **Every variable and output has a `description`.** A variable that can be
   wrong in a way Terraform won't catch gets a `validation` block.
-- **Every checkov skip gives its reason** (`checkov:skip=CKV_X:why`).
+- **Every checkov skip gives its reason** (`checkov:skip=CKV_X:why`). Never
+  `CKV_TF_1`: modules are SHA-pinned, so it passes.
 - **One `.tflint.hcl` per root.** Exclude resource types from a rule rather
   than turning the rule off, with a comment saying why.
 - **Tags:** `local.default_tags` (`environment`, `managed-by`) merged into
@@ -302,6 +319,11 @@ required checks, a different language inside.
   unless the repo's CLAUDE.md says why not (security-testing's ZAP needs 1
   CPU and 2Gi). A web app's liveness probe is `/healthz` and its readiness
   probe `/readyz` (observability's readiness still points at `/healthz`).
+- **Every `FROM` is pinned by digest** (`image:tag@sha256:<64-hex>`), in
+  every Dockerfile a repo has, and Renovate moves tag and digest together.
+  `FROM scratch` and an earlier stage's name need none; `FROM ${ARG}` is fine
+  when the `ARG`'s default in the same file is digest-pinned (dev-containers'
+  builders). `standard-check.py` reports the rest as `docker-pin`.
 - **The image runs as a non-root `USER`**, uid 10001 unless its base image
   forces another. A web app's image has a `HEALTHCHECK`; a job's says
   `HEALTHCHECK NONE`, so nobody wonders whether one was forgotten.
