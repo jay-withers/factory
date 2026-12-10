@@ -53,6 +53,10 @@ replace it). Don't add them one repo at a time.
 git-demo is the deliberate exception to all of it: no CI, hooks there to fail
 on purpose.
 
+**Keep running costs to a minimum.** Use a service with free minutes or
+credits, otherwise the cheapest alternative. A repo that takes on ongoing
+spend says why in its CLAUDE.md.
+
 Repo settings (merge methods, the "Protect main" ruleset, required checks,
 description, topics) are never set in the repo. They live in
 `repos/github-repos/terraform/terraform.tfvars`.
