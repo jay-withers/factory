@@ -119,7 +119,8 @@ ships as a PR in the repo it belongs to, through that repo's own CI and
   rebuilding the estate in a new tenant**, with every literal tied to the
   current tenant. A new tenant-bound literal belongs in its table.
 - `make status` shows uncommitted/unpushed work and every open PR.
-  `make clean-worktrees` removes worktrees whose PRs are merged or closed.
+  `make clean-worktrees` removes worktrees whose PRs are merged or closed,
+  keeping any with uncommitted work, extra commits or a filled-in `.env`.
 
 ## Running apps locally
 
@@ -177,8 +178,9 @@ this repo's Markdown links and heading anchors still resolve. `make` with no tar
 There is no dev container: `mise.toml` pins the tools and `make install` runs
 `mise install`. `.vscode/extensions.json` recommends the extensions for the
 whole estate, since VS Code reads only the workspace root's file, not the
-copies in `repos/` and `worktrees/`. `.vscode/tasks.json` runs `make sync`
-each time the folder opens, once `gh` is logged in. `make login`
+copies in `repos/` and `worktrees/`. `.vscode/tasks.json` runs
+`make clean-worktrees` and `make sync` each time the folder opens, once `gh` is
+logged in. `make login`
 (`scripts/login.sh`) runs `gh auth login` and `gh auth setup-git`, then
 syncs. "Logged in" means the token works, not just that one is stored: a
 revoked token (HTTP 401) prompts again, while an offline terminal stays quiet.
