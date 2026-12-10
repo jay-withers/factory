@@ -62,8 +62,8 @@ scheduling, storage and logs.
 | --- | --- | --- | --- | --- | --- |
 | 1 | none (the user) | Open the account, paid plan, MFA on root, $1 budget alert | budget | | |
 | 2 | github-repos, factory | Add `aws-landingzone`; put it on the [architecture](../architecture.md) map. The user applies | | | |
-| 3 | aws-landingzone | State bucket, GitHub OIDC provider, a read-only plan role and the budget in Terraform. Applied by hand | budget, no stored keys | | |
-| 4 | repo-agent | Parameter Store and DynamoDB beside Key Vault and Blob, a Lambda entry point, and an option to save state without sending | same scan | | |
+| 3 | aws-landingzone | State bucket, GitHub OIDC provider, a read-only plan role in Terraform, and import step 1's budget. Applied by hand | budget, no stored keys | | |
+| 4 | repo-agent | Parameter Store and DynamoDB beside Key Vault and Blob, a Lambda entry point, an option to save state without sending, and a failed save fails the Lambda run | same scan | | |
 | 5 | repo-agent | `terraform/aws/`: function, 15-minute timeout, schedule, table, role and failure alarm; `make` targets to build and apply. The user applies and sets the secrets | scheduled run, failure email | | |
 | 6 | none | Four weekly shadow runs, comparing state | same findings | | |
 | 7 | factory | Record what was learned and cost; the user decides: switch over, keep as practice, or remove | | | |
@@ -74,8 +74,9 @@ scheduling, storage and logs.
   step 5. If they're close, Lambda is the wrong home.
 - **Second copy of the GitHub App key.** The user sets it in Parameter Store.
   Removing the AWS stack means deleting it there too.
-- **State outgrows DynamoDB's 400 KB item limit.** The write fails and is
-  logged. Move to S3, at pennies.
+- **A state write fails** (DynamoDB's 400 KB item limit, or IAM). repo-agent
+  only warns today, so step 4 makes the Lambda run fail and the alarm email.
+  Past the limit, move to S3, at pennies.
 - **A surprise bill.** The budget alert is the notice; destroying
   `terraform/aws/` removes everything that runs.
 - **Rollback.** Azure keeps running unchanged throughout. Each step is undone
