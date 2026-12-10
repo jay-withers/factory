@@ -9,7 +9,9 @@ known.
 `make standard-check` (`scripts/standard-check.py`) checks the file-level
 rules here against every clone, and the session sync reports a count as
 `standard check:`. Its `EXCEPTIONS` and `SKIP` mirror the exceptions this doc
-names: change one, change the other.
+names: change one, change the other. repo-agent's weekly digest ports part of
+the script (`standard.drift`, in its `internal/checks/standard.go`), so change a
+ported rule, `SKIP` or `EXCEPTIONS` there too.
 
 ## Every repo
 
