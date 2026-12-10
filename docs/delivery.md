@@ -59,7 +59,8 @@ PR ──► required checks ──► merge (you, or Renovate auto-merge)
 
 Repos with this flow:
 
-- repo-agent, health, finances, career, security-testing: app + infra.
+- repo-agent, finances, career, security-testing: app + infra.
+- health: app + infra on Google Cloud, deploying to Cloud Run.
 - observability: obsview (its dashboards app, which replaced Grafana), app +
   infra. Its `make deploy` sets the whole env with `--replace-env-vars`, so a
   container app secret leaves its env (deploy) before Terraform removes it
@@ -87,8 +88,8 @@ Repos with this flow:
 Some repos log in as identities a landing zone creates, not github-repos.
 github-repos' `pipeline_environments` creates their GitHub environments and
 variables, plus the events grant for the Azure ones (see
-[Identities and permissions](#identities-and-permissions)). health, moving to
-Google Cloud, is in both maps for now: `state_consumers["gym-log"]` and
+[Identities and permissions](#identities-and-permissions)). health, which moved to
+Google Cloud, is in both maps until its Azure resources are torn down: `state_consumers["gym-log"]` and
 `pipeline_environments["health"]` declare the same `dev` environment, which
 holds its Azure and GCP variables together. Dropping either entry destroys
 that environment unless its resource is first `terraform state rm`'d.
@@ -142,7 +143,7 @@ smoke test passed. A rolled-back release still shows there as deployed.
 `Deployments_CL` (obsview's Deploys page) has the real outcome.
 
 Repos with it: health, finances, career, market-agent, observability
-(apps, most with jobs); repo-agent, security-testing (jobs).
+(apps, most with jobs; health's is Cloud Run, below); repo-agent, security-testing (jobs).
 `scripts/smoke.sh` (and `smoke-cloud-run.sh`, below) lives in
 jay-withers/workflows, and each repo's
 `make smoke` fetches it at its pinned commit. Change it there, and it reaches
@@ -168,12 +169,14 @@ health, finances and career each run a nightly **backup job**
 (`<app> backup`: 02:30, 02:45 and 03:00 UTC) that copies its documents, exactly
 as stored, to the cloudflare repo's R2 bucket `jw-app-backups`, off Azure
 entirely. Each copy is age-encrypted to the owner's offline key and to a
-**drill key** in the app's Key Vault, then downloaded, decrypted with the drill
+**drill key** in the app's Key Vault (health: its documents are in Cloud
+Storage and its secrets in Secret Manager), then downloaded, decrypted with the drill
 key, compared byte for byte and parsed, so every run proves its copy restores.
 `daily/<app>/<timestamp>/` is kept 30 days and `monthly/<app>/<yyyy-mm>/` a
 year, by R2 lifecycle rules in the cloudflare repo; nothing in the apps deletes.
 
-- **A failed run** is a failed job, so the platform's job-failure alert fires.
+- **A failed run** is a failed job, so the platform's job-failure alert fires
+  (health's own Google Cloud alerts, for health).
   Its log names each problem as `backup: FAIL ...`.
 - **Each app needs three Key Vault secrets before the first release with the
   job deploys:** `R2-ACCESS-KEY-ID`, `R2-SECRET-ACCESS-KEY` (one R2 token,
@@ -611,8 +614,12 @@ and binds it, through the `github` Workload Identity pool, to the main-only
   remove", as on Azure).
 - **`foundation`** (cd-terraform, `cloud: gcp`) holds the Artifact Registry
   remote repository `ghcr` in `jaywithers-platform`, proxying public ghcr.io,
-  and grants each app project's Cloud Run service agent read on it. Cloud
-  Run can't pull from ghcr.io directly.
+  and grants read on it to each app project's Cloud Run service agent, which
+  pulls, and `<app>-deploy` account, since Cloud Run checks the deployer can
+  read the image. Cloud Run can't pull from ghcr.io directly.
+- **Domain mappings are made by hand,** once, by an owner of the domain in
+  Search Console. The deploy account isn't one (Search Console wouldn't take
+  it), and Terraform replaces an adopted mapping, so apps don't manage it.
 - **Cloud Run deploys:** `container-apps-deploy.yml` with `cloud: gcp`
   (workflows v1.44.0+) signs in the same way and runs the same gate, smoke
   test, rollback and issues. `make smoke` fetches `scripts/smoke-cloud-run.sh`,

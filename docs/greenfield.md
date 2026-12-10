@@ -19,23 +19,22 @@ tenant until github-repos is applied in the new one.
 
 None of this comes back from Terraform. Copy it out first:
 
-- **App data in storage accounts:** health's, finances', career's and
-  market-agent's accounts. Each one carries `prevent_destroy`. Health's is
-  still named for gym-log (`st…gymlog…`): health kept
-  `project_name = "gymlog"` when the repo was renamed, so its resources are
-  `rg-gymlog-dev` and the rest. It holds three blobs: `gymlog.json` (the
-  training log), `chat.json` and `garmin-session.json`. Market-agent's DuckDB
+- **App data in storage accounts:** finances', career's and market-agent's
+  accounts. Each one carries `prevent_destroy`. Market-agent's DuckDB
   database is a blob too. Use `azcopy` or download every blob in each
   account. There is no database server to dump: observability's obsview
   keeps no state.
 - **Key Vault secret values** for every app (`make secrets` lists the names
   per repo). The new vaults start empty.
+- **health's data is on Google Cloud** (`gymlog.json` and `chat.json` in
+  `jaywithers-health-dev-log`, secrets in Secret Manager). An Azure rebuild
+  doesn't touch it. Its old `rg-gymlog-dev` copy is stale.
 - **Anything in `.env` files** you only have on the old machine.
 
 Terraform state does not need copying: every root starts fresh.
 
-If the old tenant is already gone, health's, finances' and career's documents
-are still in Cloudflare R2 (`jw-app-backups`, see delivery.md's Backups), at
+If the old tenant is already gone, finances' and career's documents
+(and health's) are still in Cloudflare R2 (`jw-app-backups`, see delivery.md's Backups), at
 most a day old and encrypted to the owner's offline age key. Each app's README
 ("Backups") says how to restore one.
 
@@ -107,7 +106,7 @@ one sweep before running the script. It appears in:
 - azure-landingzone: the `github_repos_apply.storage_account_name` default in
   `terraform/governance/variables.tf`.
 - `terraform/backends/*.hcl` in azure-container-apps, cloudflare, market-agent,
-  repo-agent, health, finances, career, security-testing and observability.
+  repo-agent, finances, career, security-testing and observability.
 
 ### 3. azure-landingzone components
 
@@ -181,19 +180,19 @@ binds its custom domain.
 
 ### 8. Apps
 
-For each of repo-agent, health, finances, career, security-testing and
+For each of repo-agent, finances, career, security-testing and
 market-agent (the order doesn't matter between them):
 
 1. Run cd-terraform. It creates the app and jobs on the placeholder image.
    Grants outside the app's own resource group are a local `make apply`
    (security-testing's subscription Reader, for example). The repo's README
    says which.
-2. `make secrets`, and set the values saved before the move. For health,
+2. `make secrets`, and set the values saved before the move. For
    finances and career that includes the R2 token's two halves, and a **new**
    drill key generated straight into the vault (`make secrets` prints the
    command); the old drill key isn't needed, since the owner's key decrypts
    every copy.
-3. Restore data: health, finances and career blobs into their new storage
+3. Restore data: finances and career blobs into their new storage
    accounts (from the copies taken before the move, or from R2), and
    market-agent's database into its new server.
 4. Run `cd-publish` with the latest release tag to replace the placeholder.
@@ -227,9 +226,10 @@ gcp-landingzone's README "Manual steps", in order:
 6. `foundation`: run gcp-landingzone's cd-terraform. It needs github-repos'
    `apply` environment for gcp-landingzone (Azure step 6).
 
-Apps on GCP (health, once it moves) need bootstrap first, for their project,
-deploy identity and state prefix, and foundation before their first deploy,
-for the ghcr.io proxy.
+Apps on GCP (health) need bootstrap first, for their project, deploy identity
+and state prefix, and foundation before their first apply, for the ghcr.io
+proxy. Then follow health's README "First-time setup", which includes creating
+the domain mapping by hand.
 
 ## Values tied to the old tenant
 
