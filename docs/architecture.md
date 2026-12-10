@@ -30,7 +30,7 @@ Slides: [1 Estate map](#1-the-estate-at-a-glance) ·
 [7 Shared tooling](#7-shared-tooling-one-change-everywhere) ·
 [8 Watching it](#8-how-you-hear-about-things) ·
 [9 Backups](#9-backups) ·
-[10 Google Cloud](#10-google-cloud-in-progress) ·
+[10 Google Cloud](#10-google-cloud) ·
 [11 Guardrails](#11-what-stays-human)
 
 ---
@@ -79,6 +79,7 @@ flowchart LR
   azure-landingzone --> azure-container-apps
   azure-landingzone --> terraform-root-aks
   azure-container-apps --> apps
+  gcp-landingzone --> health
   github-repos -. "settings, identities, state" .-> apps
   cloudflare -. "DNS for custom domains" .-> apps
   tool -. "consumed by" .-> apps
@@ -88,6 +89,7 @@ flowchart LR
   class terraform-root-aks,market-agent parked
 ```
 
+- health runs on Google Cloud (slide 10); the other apps run on Azure.
 - **Foundations** are applied first and change rarely. **Workloads** are the
   apps, each with its own Terraform, image and CD. **Shared tooling** is
   consumed by nearly every repo, so a change there reaches everywhere.
@@ -179,7 +181,7 @@ flowchart LR
   alerts --> mail(["email to you"])
 ```
 
-- **One environment for every app.** It holds only what is really shared: the
+- **One environment for every Azure app.** It holds only what is really shared: the
   environment, the workspace, Application Insights, the alerts and the event
   tables. No Key Vault, identity, registry or database.
 - **Each app owns the rest** in its own resource group, and finds the
@@ -208,7 +210,7 @@ not delete them.
 
 ```mermaid
 flowchart LR
-  user(["browser"]) -- "health.jaywithers.uk" --> dns["Cloudflare DNS<br/>CNAME + asuid TXT<br/>(DNS only, not proxied)"]
+  user(["browser"]) -- "finances.jaywithers.uk" --> dns["Cloudflare DNS<br/>CNAME + asuid TXT<br/>(DNS only, not proxied)"]
   dns --> ca["container app<br/>managed certificate<br/>scale to zero"]
   subgraph image["image: dev-containers python-app base"]
     gate["appkit: security headers,<br/>passcode gate, secrets"]
@@ -223,7 +225,8 @@ flowchart LR
   ca -. "logs" .-> law["shared Log Analytics"]
 ```
 
-- health is the example. finances and career have the same shape.
+- finances is the example. career has the same shape, and health the same
+  app on Cloud Run (slide 10).
   observability (obsview) is a stateless app over the workspace, and the one
   web app that isn't Python: ASP.NET Core on dev-containers' `dotnet-app`,
   with its passcode gate and headers ported from appkit rather than
@@ -403,6 +406,8 @@ flowchart LR
   Dependabot, checkov waivers, ZAP).
 - **Anything waiting for you is a GitHub issue.** Opening it emails you, and
   repo-agent's Sunday digest lists everything still open.
+- **health isn't here.** Its alerts are Google Cloud's own, by email, and
+  obsview doesn't show it.
 - **A silent emitter is an alert too:** if `OpsEvents_CL` is quiet for two
   days, that fires.
 
@@ -425,7 +430,7 @@ anything.
 ```mermaid
 flowchart LR
   subgraph az["Azure"]
-    blob[("app storage<br/>health, finances, career")]
+    blob[("app storage<br/>finances, career")]
     job["backup job, nightly<br/>(appkit.backup)"]
     drill["drill key<br/>in Key Vault"]
   end
@@ -435,6 +440,8 @@ flowchart LR
   owner(["owner's offline key"]) -. "real restore" .-> r2
 ```
 
+- health does the same from Cloud Run, with its documents in a Cloud Storage
+  bucket and its drill key in Secret Manager.
 - Off Azure entirely, in R2, which the `cloudflare` repo manages. Retention is
   R2 lifecycle rules, and nothing in the apps deletes.
 - **Every run proves its copy restores.** It reads the copy back, decrypts it
@@ -451,14 +458,14 @@ offline key only means restoring with the drill key instead.
 
 ---
 
-## 10. Google Cloud (in progress)
+## 10. Google Cloud
 
 ```mermaid
 flowchart LR
   subgraph org["GCP organization (Cloud Identity on jaywithers.uk)"]
     boot["gcp-landingzone bootstrap<br/>projects, org policy, state bucket,<br/>Workload Identity pool, budget<br/>(by hand)"]
     found["foundation components<br/>Artifact Registry proxy for ghcr.io<br/>(cd-terraform, cloud: gcp)"]
-    run["Cloud Run, europe-west1<br/>health (planned)"]
+    run["Cloud Run, europe-west1<br/>health: service, jobs, secrets, log bucket"]
     boot -- "creates the pool and identities" --> found
     found --> run
   end
@@ -469,16 +476,17 @@ flowchart LR
 - `gcp-landingzone` is the counterpart of azure-landingzone. Org policy plays
   the part of Azure Policy: one region, no service-account keys, no public
   buckets.
-- **health moves here first**, to Cloud Run. Its monitoring becomes GCP-native,
-  so it leaves obsview and the Azure alerts. Azure teardown waits for a soak.
+- **health runs here**, on Cloud Run, in its own project: there's no shared
+  environment to join. Its monitoring is Google's own, not obsview or the
+  Azure alerts. Its old Azure resources are stopped, waiting for teardown.
+- The domain mapping is made by hand, because only an owner of the domain can
+  create one.
 - Same trust model as slide 6: bootstrap is applied by a person, and pipelines
   get no rights on the organization.
 
 <details><summary>Speaker notes</summary>
 
-This slide will change most. Update it as each step lands: the foundation
-components, then health's deploy on Cloud Run, then the Azure teardown.
-When health has moved, slides 3, 4 and 8 change too.
+The Azure teardown is still to come.
 
 </details>
 
