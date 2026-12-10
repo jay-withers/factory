@@ -102,7 +102,8 @@ ships as a PR in the repo it belongs to, through that repo's own CI and
   exception from drift. `scripts/standard-check.py` (`make standard-check`,
   also in `make docs-check`) checks its file-level rules against every
   clone; the sync hook reports the count as `standard check:`. A new rule or
-  exception in the doc goes in the script in the same PR.
+  exception in the doc goes in the script in the same PR, and a ported one
+  also in repo-agent's `internal/checks/standard.go`.
 - **[docs/ui-preferences.md](docs/ui-preferences.md) is what the user likes in
   their apps' pages.** Read it before changing one, and add to it when they
   state a lasting preference.
