@@ -84,10 +84,14 @@ Repos with this flow:
   and no PR plan, like azure-landingzone. `bootstrap` is always applied by
   hand; its later components use cd-terraform with `cloud: gcp`.
 
-Three repos log in as identities a landing zone creates, not github-repos.
+Some repos log in as identities a landing zone creates, not github-repos.
 github-repos' `pipeline_environments` creates their GitHub environments and
 variables, plus the events grant for the Azure ones (see
-[Identities and permissions](#identities-and-permissions)).
+[Identities and permissions](#identities-and-permissions)). health, moving to
+Google Cloud, is in both maps for now: `state_consumers["gym-log"]` and
+`pipeline_environments["health"]` declare the same `dev` environment, which
+holds its Azure and GCP variables together. Dropping either entry destroys
+that environment unless its resource is first `terraform state rm`'d.
 
 ## Smoke test and rollback
 
@@ -139,7 +143,8 @@ smoke test passed. A rolled-back release still shows there as deployed.
 
 Repos with it: health, finances, career, market-agent, observability
 (apps, most with jobs); repo-agent, security-testing (jobs).
-`scripts/smoke.sh` lives in jay-withers/workflows, and each repo's
+`scripts/smoke.sh` (and `smoke-cloud-run.sh`, below) lives in
+jay-withers/workflows, and each repo's
 `make smoke` fetches it at its pinned commit. Change it there, and it reaches
 each repo with that repo's next pin bump.
 
@@ -184,8 +189,8 @@ year, by R2 lifecycle rules in the cloudflare repo; nothing in the apps deletes.
 
 ## Deploy history
 
-Every run of `container-apps-deploy.yml` (workflows v1.16.0+) ends by writing
-one row to `Deployments_CL` in the platform's Log Analytics workspace, through
+Every Azure run of `container-apps-deploy.yml` (workflows v1.16.0+; a
+`cloud: gcp` run records none) ends by writing one row to `Deployments_CL` in the platform's Log Analytics workspace, through
 the Logs Ingestion API: repo, app, version and previous version, outcome
 (`success`, `untested`, `rolled_back`, `failed`), `renovate`, `manual` (a
 person's change, including any run by hand that resolves a hold, whoever
@@ -508,8 +513,9 @@ GitHub environment. It sets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and
   **manual-terraform-unlock** (workflows' `terraform-unlock.yml`, v1.23.0+).
   Run it by hand with the lock ID from "Error acquiring the state lock". It
   uses cd-terraform's own environment and identity, needs no extra grant, and
-  refuses while another Terraform run is in progress. azure-landingzone takes
-  the component as an input, and its `bootstrap` component is unlocked locally.
+  refuses while another Terraform run is in progress. azure-landingzone and
+  gcp-landingzone take the component as an input, and their `bootstrap`
+  components are unlocked locally.
 - **The operator's identifiers are pipeline variables, not code.**
   github-repos' `var.operator` (Entra object ID, UPN, alert email) sets
   `TF_VAR_KEY_VAULT_ADMINISTRATOR_OBJECT_IDS`, `TF_VAR_ADMINISTRATOR_OBJECT_ID`
@@ -590,12 +596,32 @@ and binds it, through the `github` Workload Identity pool, to the main-only
   org policy, folders, projects, billing and every app's state grant stay
   with bootstrap, applied by a person.
 - **State:** one bucket, `jaywithers-tfstate`, one prefix per repo.
-  bootstrap's own is `bootstrap/`, which no pipeline can reach. An app's
-  pipeline gets objects under its own prefix, granted to its GitHub
-  environment's federated identity directly (bootstrap's `state_consumers`).
-- **Delete protection is roles, not locks:** GCP has no `CanNotDelete` lock,
-  so a store of record gets `prevent_destroy` and a pipeline role without
-  delete on it ("pipelines create, people remove", as on Azure).
+  bootstrap's own is `bootstrap/`, which no pipeline can reach.
+- **Apps deploy as a service account bootstrap creates** (`apps`:
+  `health-deploy@jaywithers-health-dev`), bound to the app repo's
+  `environment:dev` subject. It holds the app's state prefix and roles that
+  stop at its own project. A service account, not the bare GitHub principal,
+  because a Cloud Run domain mapping's creator must be a Search Console
+  owner. github-repos' `pipeline_environments` gives the app's `dev`
+  environment the matching `GCP_*` variables.
+- **Delete protection is a deny policy, not a lock:** GCP has no
+  `CanNotDelete` lock, so each app project carries `no-bucket-delete`, an IAM
+  deny policy on `buckets.delete` for everyone, owners included, plus
+  `prevent_destroy` in the app's Terraform ("pipelines create, people
+  remove", as on Azure).
+- **`foundation`** (cd-terraform, `cloud: gcp`) holds the Artifact Registry
+  remote repository `ghcr` in `jaywithers-platform`, proxying public ghcr.io,
+  and grants each app project's Cloud Run service agent read on it. Cloud
+  Run can't pull from ghcr.io directly.
+- **Cloud Run deploys:** `container-apps-deploy.yml` with `cloud: gcp`
+  (workflows v1.44.0+) signs in the same way and runs the same gate, smoke
+  test, rollback and issues. `make smoke` fetches `scripts/smoke-cloud-run.sh`,
+  which checks the service's image and health and ready paths through gcloud
+  (both paths are set by the caller, since Cloud Run's front end can answer
+  paths ending in `z` itself), and starts one `selfcheck` execution of each
+  job. Callers gitignore and dockerignore `gha-creds-*.json`, which the
+  sign-in writes into the workspace. A GCP deploy writes no `Deployments_CL`
+  row, so obsview's Deploys page doesn't show it.
 - **No drift event.** The events table is Azure's, so a GCP drift check
   writes its status to the job summary and warns on drift.
 
