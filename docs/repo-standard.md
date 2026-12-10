@@ -347,6 +347,37 @@ required checks, a different language inside.
 - **The full checklist for a new app** is in [delivery.md](delivery.md#adding-an-app-repo-to-this-flow).
   Copy from health.
 
+## App repos (Cloud Run)
+
+health is the first, and the one to copy. Everything under Container Apps
+applies except what differs here. The foundations are gcp-landingzone's, and
+[delivery.md](delivery.md#identities-and-permissions) has the identities and
+deploys.
+
+- **Region** europe-west1; org policy allows nothing outside it.
+- **Terraform** uses a partial `gcs` backend, the `hashicorp/google` provider
+  and `default_labels` for `environment`, `managed-by` and `repo`. The deploy
+  identity has no project IAM: a project-wide grant or a new API belongs in
+  gcp-landingzone.
+- **Both `cd-publish` and `cd-terraform` pass `cloud: gcp`** to the shared
+  workflows, and `gha-creds-*.json` is in `.gitignore` and `.dockerignore`.
+- **Sizing:** min 0, max 1 instance, 1 CPU and 512Mi, `cpu_idle` and
+  `startup_cpu_boost` on.
+- **Jobs** are Cloud Run jobs started by Cloud Scheduler, each with its name
+  in `CONTAINER_APP_JOB_NAME` so the placeholder image exits.
+- **Images** come from ghcr.io through gcp-landingzone's Artifact Registry
+  proxy, the placeholder included, and are built for linux/amd64. `make
+  deploy` owns the image and env, under `ignore_changes`.
+- **Probes and smoke test use `/health` and `/ready`:** Cloud Run may answer
+  paths ending in `z` itself. `make smoke` fetches
+  `scripts/smoke-cloud-run.sh` from workflows. <!-- docs-check: ignore -->
+- **Secrets** are in Secret Manager. Terraform makes the empty containers,
+  one for every secret the code reads, and grants access per secret; values
+  are set by hand (`make secrets` prints how).
+- **A custom domain mapping is made by hand**, outside Terraform.
+- **Not yet covered:** a GCP deploy or drift check records no event, so
+  obsview doesn't show it.
+
 ## Known drift from this standard
 
 `standard-check.py` skips git-demo, terraform-root-aks and market-agent
