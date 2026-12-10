@@ -13,8 +13,8 @@ in an isolated worktree, linted, tested and (for apps) run locally first.
    every repo into `repos/` and writes `CATALOG.md`) and, if you'll work on
    anything Azure-backed, `az login`.
 3. Open the folder in VS Code and install the recommended extensions when it
-   asks. Allow its automatic tasks once, and `make sync` runs every time the
-   folder opens. Claude Code syncs too: a `SessionStart` hook
+   asks. Allow its automatic tasks once, and `make clean-worktrees` and
+   `make sync` run every time the folder opens. Claude Code syncs too: a `SessionStart` hook
    (`scripts/hooks/session-sync.sh`) runs it whenever a session starts,
    resumes or is cleared, and reports any clone it had to skip.
 4. Start Claude Code and ask for what you want:
@@ -99,7 +99,7 @@ make docs-check        # broken links, paths and make targets in every clone's d
 make standard-check    # every clone against docs/repo-standard.md (REPOS="a b" for some)
 make test              # this repo's own tests (the scripts')
 make status            # uncommitted/unpushed work, and every open PR
-make clean-worktrees   # remove worktrees whose PR is merged or closed
+make clean-worktrees   # remove finished worktrees (PR merged or closed, nothing left only there)
 ```
 
 ## The docs
