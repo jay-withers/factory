@@ -221,6 +221,7 @@ gcp-landingzone's README "Manual steps", in order:
 4. Google's default org policies, adopted.
 5. Bootstrap's first apply, by hand, on local state (the bucket doesn't
    exist yet), then `terraform init -migrate-state` into the bucket it made.
+   Then switch on the billing export into `billing_export` in the console.
 6. `foundation`: run gcp-landingzone's cd-terraform. It needs github-repos'
    `apply` environment for gcp-landingzone (Azure step 6).
 
@@ -240,7 +241,7 @@ the domain mapping by hand.
 | `container_apps_default_domain`, `custom_domain_verification_id` | cloudflare `environments/dev.tfvars` | New Container Apps environment |
 | Organization ID `668995077740`, billing account `01B172-6360A2-5D15E2` | gcp-landingzone `bootstrap/terraform.tfvars` | New Google organization or billing account |
 | Platform project number `729113118420` (in the Workload Identity provider's name) | github-repos `terraform.tfvars` (`pipeline_environments`' `gcp` blocks) | New platform project |
-| `jaywithers-platform`, `jaywithers-health-dev`, `jaywithers-tfstate` | gcp-landingzone `bootstrap/terraform.tfvars` and `foundation/terraform.tfvars`, the bucket also in `bootstrap/versions.tf`'s and `foundation/versions.tf`'s backend blocks (and the gcloud steps in its README); the platform project's and health's service accounts also in github-repos `terraform.tfvars` (`pipeline_environments`) | Never reusable once deleted: a new organization needs new IDs |
+| `jaywithers-platform`, `jaywithers-health-dev`, `jaywithers-observability-dev`, `jaywithers-tfstate` | gcp-landingzone `bootstrap/terraform.tfvars` and `foundation/terraform.tfvars`, the bucket also in `bootstrap/versions.tf`'s and `foundation/versions.tf`'s backend blocks (and the gcloud steps in its README); the platform project's, health's and observability's service accounts, and the events project, also in github-repos `terraform.tfvars` (`pipeline_environments`) | Never reusable once deleted: a new organization needs new IDs |
 | `monthly_budget = 150` | azure-landingzone `governance/terraform.tfvars`; observability's obsview `BUDGET` setting (default 150) | A subscription without the Visual Studio credit: set what you'd pay, since nothing stops spend there |
 
 These don't change:

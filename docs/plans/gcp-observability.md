@@ -59,11 +59,11 @@ None.
 
 | # | Repo | Change | Criteria it delivers | PR | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1 | factory | This plan | | | |
-| 2 | github-repos | Add the `gcp-observability` repo. The user applies | | | |
-| 3 | gcp-landingzone | `bootstrap`: project, deploy identity, public invoker, log bucket and sink, metrics scope, write bindings, BigQuery dataset. The user applies | no Azure, events | | |
-| 4 | none (the user) | Turn on the billing export into the dataset | costs | | |
-| 5 | workflows | `cloud: gcp` deploy records a `deployments` entry; shared script to write entries. A failed write only warns, never failing a deploy | events | | |
+| 1 | factory | This plan | | #124 | done |
+| 2 | github-repos | Add the `gcp-observability` repo. The user applies | | github-repos#192 | done |
+| 3 | gcp-landingzone | `bootstrap`: project, deploy identity, public invoker, log bucket and sink, metrics scope, write bindings, BigQuery dataset; then `observability` as a `foundation` registry reader. The user applies | no Azure, events | gcp-landingzone#22, #23 | done |
+| 4 | none (the user) | Turn on the billing export into the dataset | costs | | to confirm |
+| 5 | workflows, github-repos | `cloud: gcp` deploy records a `deployments` entry in `GCP_EVENTS_PROJECT`, which github-repos sets. A failed write only warns. A shared script waits for the feeds (steps 9, 10) | events | workflows#134, github-repos#194 | done |
 | 6 | gcp-observability | Service and runtime account; deploys, jobs, errors and SLO pages; a check that nothing is Azure. The user applies | outage, no Azure | | |
 | 7 | gcp-landingzone | `bootstrap`: the runtime account's reads of the log view, metrics and Cloud Run. The user applies | no Azure, events | | |
 | 8 | health | Take the new workflows release | events | | |

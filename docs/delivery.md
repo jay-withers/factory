@@ -188,8 +188,8 @@ year, by R2 lifecycle rules in the cloudflare repo; nothing in the apps deletes.
 
 ## Deploy history
 
-Every Azure run of `container-apps-deploy.yml` (workflows v1.16.0+; a
-`cloud: gcp` run records none) ends by writing one row to `Deployments_CL` in the platform's Log Analytics workspace, through
+Every Azure run of `container-apps-deploy.yml` (workflows v1.16.0+; for
+`cloud: gcp` see the Google Cloud section) ends by writing one row to `Deployments_CL` in the platform's Log Analytics workspace, through
 the Logs Ingestion API: repo, app, version and previous version, outcome
 (`success`, `untested`, `rolled_back`, `failed`), `renovate`, `manual` (a
 person's change, including any run by hand that resolves a hold, whoever
@@ -599,7 +599,7 @@ and binds it, through the `github` Workload Identity pool, to the main-only
 - **Apps deploy as a service account bootstrap creates** (`apps`:
   `health-deploy@jaywithers-health-dev`), bound to the app repo's
   `environment:dev` subject. It holds the app's state prefix and roles that
-  stop at its own project. A service account, not the bare GitHub principal,
+  stop at its own project, apart from writing events (below). A service account, not the bare GitHub principal,
   because a Cloud Run domain mapping's creator must be a Search Console
   owner. github-repos' `pipeline_environments` gives the app's `dev`
   environment the matching `GCP_*` variables.
@@ -624,7 +624,16 @@ and binds it, through the `github` Workload Identity pool, to the main-only
   paths ending in `z` itself), and starts one `selfcheck` execution of each
   job. Callers gitignore and dockerignore `gha-creds-*.json`, which the
   sign-in writes into the workspace. A GCP deploy writes no `Deployments_CL`
-  row, so obsview's Deploys page doesn't show it.
+  row. From the next workflows release it writes the same fields to the
+  `deployments` log of the project in `GCP_EVENTS_PROJECT` (set by
+  github-repos' `gcp.events_project`), which a caller sees once its pin moves.
+  A failed write only warns.
+- **Central logs:** bootstrap keeps a 30-day `estate` log bucket in
+  `jaywithers-observability-dev`, fed by sinks on the `apps` folder and the
+  platform project. Each app's deploy account may write log entries there
+  (`logging.logWriter`), and the project's metrics scope covers the others.
+  gcp-observability will read it; its deploy account has no
+  `logging.configWriter`, so it can't delete or filter the bucket.
 - **No drift event.** The events table is Azure's, so a GCP drift check
   writes its status to the job summary and warns on drift.
 
