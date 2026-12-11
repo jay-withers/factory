@@ -28,7 +28,7 @@ None of this comes back from Terraform. Copy it out first:
   per repo). The new vaults start empty.
 - **health's data is on Google Cloud** (`gymlog.json` and `chat.json` in
   `jaywithers-health-dev-log`, secrets in Secret Manager). An Azure rebuild
-  doesn't touch it. Its old `rg-gymlog-dev` copy is stale.
+  doesn't touch it.
 - **Anything in `.env` files** you only have on the old machine.
 
 Terraform state does not need copying: every root starts fresh.
@@ -157,10 +157,8 @@ ID below.
 
 `make apply`, locally, as yourself. This one apply:
 
-- creates every app's resource group, identity, state container and grants.
-  Health's are still keyed `gym-log`: its `state_consumers` entry, its deploy
-  identity and its state container (`container_name = "gym-log"` in
-  health's `terraform/backends/dev.hcl`) all kept the old name;
+- creates every Azure app's resource group, identity, state container and
+  grants;
 - points every repo's `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and
   `AZURE_SUBSCRIPTION_ID` at the new tenant;
 - sets the operator `TF_VAR_*` and events variables;
