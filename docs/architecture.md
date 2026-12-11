@@ -58,6 +58,7 @@ flowchart LR
     repo-agent["repo-agent"]
     security-testing["security-testing"]
     observability["observability"]
+    gcp-observability["gcp-observability"]
     market-agent["market-agent (paused)"]
   end
   subgraph tool["Shared tooling"]
@@ -80,6 +81,7 @@ flowchart LR
   azure-landingzone --> terraform-root-aks
   azure-container-apps --> apps
   gcp-landingzone --> health
+  gcp-landingzone --> gcp-observability
   github-repos -. "settings, identities, state" .-> apps
   cloudflare -. "DNS for custom domains" .-> apps
   tool -. "consumed by" .-> apps
@@ -89,7 +91,8 @@ flowchart LR
   class terraform-root-aks,market-agent parked
 ```
 
-- health runs on Google Cloud (slide 10); the other apps run on Azure.
+- health and gcp-observability (being built) run on Google Cloud (slide 10);
+  the other apps run on Azure.
 - **Foundations** are applied first and change rarely. **Workloads** are the
   apps, each with its own Terraform, image and CD. **Shared tooling** is
   consumed by nearly every repo, so a change there reaches everywhere.
@@ -407,7 +410,8 @@ flowchart LR
 - **Anything waiting for you is a GitHub issue.** Opening it emails you, and
   repo-agent's Sunday digest lists everything still open.
 - **health isn't here.** Its alerts are Google Cloud's own, by email, and
-  obsview doesn't show it.
+  obsview doesn't show it. gcp-observability is being built to show it, from
+  Google alone.
 - **A silent emitter is an alert too:** if `OpsEvents_CL` is quiet for two
   days, that fires.
 
@@ -466,6 +470,8 @@ flowchart LR
     boot["gcp-landingzone bootstrap<br/>projects, org policy, state bucket,<br/>Workload Identity pool, budget<br/>(by hand)"]
     found["foundation components<br/>Artifact Registry proxy for ghcr.io<br/>(cd-terraform, cloud: gcp)"]
     run["Cloud Run, europe-west1<br/>health: service, jobs, secrets, log bucket"]
+    logs[("estate log bucket<br/>every project's logs and deploy events")]
+    run -- "log sinks" --> logs
     boot -- "creates the pool and identities" --> found
     found --> run
   end
@@ -479,6 +485,10 @@ flowchart LR
 - **health runs here**, on Cloud Run, in its own project: there's no shared
   environment to join. Its monitoring is Google's own, not obsview or the
   Azure alerts.
+- Every project's logs land in one log bucket in the observability project,
+  for gcp-observability to read. Deploy events join them once each app takes
+  the new workflows release. It uses nothing from
+  Azure, so it works in an Azure outage.
 - The domain mapping is made by hand, because only an owner of the domain can
   create one.
 - Same trust model as slide 6: bootstrap is applied by a person, and pipelines
