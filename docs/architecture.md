@@ -478,7 +478,7 @@ flowchart LR
   buckets.
 - **health runs here**, on Cloud Run, in its own project: there's no shared
   environment to join. Its monitoring is Google's own, not obsview or the
-  Azure alerts. Its old Azure resources are stopped, waiting for teardown.
+  Azure alerts.
 - The domain mapping is made by hand, because only an owner of the domain can
   create one.
 - Same trust model as slide 6: bootstrap is applied by a person, and pipelines
@@ -486,7 +486,7 @@ flowchart LR
 
 <details><summary>Speaker notes</summary>
 
-The Azure teardown is still to come.
+health left Azure in December 2026, and nothing of it remains there.
 
 </details>
 

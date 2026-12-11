@@ -88,11 +88,7 @@ Repos with this flow:
 Some repos log in as identities a landing zone creates, not github-repos.
 github-repos' `pipeline_environments` creates their GitHub environments and
 variables, plus the events grant for the Azure ones (see
-[Identities and permissions](#identities-and-permissions)). health, which moved to
-Google Cloud, is in both maps until its Azure resources are torn down: `state_consumers["gym-log"]` and
-`pipeline_environments["health"]` declare the same `dev` environment, which
-holds its Azure and GCP variables together. Dropping either entry destroys
-that environment unless its resource is first `terraform state rm`'d.
+[Identities and permissions](#identities-and-permissions)).
 
 ## Smoke test and rollback
 
