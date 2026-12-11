@@ -485,8 +485,9 @@ flowchart LR
 - **health runs here**, on Cloud Run, in its own project: there's no shared
   environment to join. Its monitoring is Google's own, not obsview or the
   Azure alerts.
-- Every project's logs and deploy events land in one log bucket in the
-  observability project, for gcp-observability to read. It uses nothing from
+- Every project's logs land in one log bucket in the observability project,
+  for gcp-observability to read. Deploy events join them once each app takes
+  the new workflows release. It uses nothing from
   Azure, so it works in an Azure outage.
 - The domain mapping is made by hand, because only an owner of the domain can
   create one.
