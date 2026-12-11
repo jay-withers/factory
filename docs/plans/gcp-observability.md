@@ -45,9 +45,11 @@ an Azure outage, with the same views as obsview and its own central log store.
 - Costs come from the billing export to BigQuery.
 - Bindings outside the app's own project are made in gcp-landingzone's
   hand-applied `bootstrap`. The runtime account reads the log view, metrics
-  and Cloud Run; workflows may only write log entries.
+  and Cloud Run; workflows may only write log entries. Those reads are granted
+  after the app's first apply, which creates the account.
 - Anyone who can write log entries could forge rows, as on Azure. The app
-  trusts only rows from this repo's workflow runs.
+  trusts a `deployments` row only from a workflow run of the app it names, and
+  the feeds only from this repo's runs.
 
 ## Open questions
 
@@ -59,15 +61,16 @@ None.
 | --- | --- | --- | --- | --- | --- |
 | 1 | factory | This plan | | | |
 | 2 | github-repos | Add the `gcp-observability` repo. The user applies | | | |
-| 3 | gcp-landingzone | `bootstrap`: project, deploy identity, public invoker, log bucket and sink, metrics scope, bindings, BigQuery dataset. The user applies | no Azure, events | | |
+| 3 | gcp-landingzone | `bootstrap`: project, deploy identity, public invoker, log bucket and sink, metrics scope, write bindings, BigQuery dataset. The user applies | no Azure, events | | |
 | 4 | none (the user) | Turn on the billing export into the dataset | costs | | |
-| 5 | workflows | `cloud: gcp` deploy records a `deployments` entry; shared script to write entries | events | | |
+| 5 | workflows | `cloud: gcp` deploy records a `deployments` entry; shared script to write entries. A failed write only warns, never failing a deploy | events | | |
 | 6 | gcp-observability | Service and runtime account; deploys, jobs, errors and SLO pages; a check that nothing is Azure. The user applies | outage, no Azure | | |
-| 7 | health | Take the new workflows release | events | | |
-| 8 | gcp-observability | Costs and platform pages, and the costs workflow | costs | | |
-| 9 | gcp-observability | Security and delivery feeds and pages | events | | |
-| 10 | factory, security-testing | Architecture map, delivery.md, greenfield.md, scan target | | | |
-| 11 | cloudflare | Optional: `observability-gcp.jaywithers.uk`, mapped by hand | | | |
+| 7 | gcp-landingzone | `bootstrap`: the runtime account's reads of the log view, metrics and Cloud Run. The user applies | no Azure, events | | |
+| 8 | health | Take the new workflows release | events | | |
+| 9 | gcp-observability | Costs and platform pages, and the costs workflow | costs | | |
+| 10 | gcp-observability | Security and delivery feeds and pages | events | | |
+| 11 | factory, security-testing | Architecture map, delivery.md, greenfield.md, scan target | | | |
+| 12 | cloudflare | Optional: `observability-gcp.jaywithers.uk`, mapped by hand | | | |
 
 ## Risks and rollback
 
@@ -75,4 +78,5 @@ None.
   month. The budget alert is the notice.
 - **The sink copies logs**, so a log is stored in its own project too unless
   excluded there. Check the ingestion figures after step 3.
-- Rollback is removing the sink and the project: no app depends on this one.
+- Rollback is removing the sink and the project. Other apps' deploys write
+  into it, but only warn when that fails.
