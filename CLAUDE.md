@@ -122,6 +122,13 @@ ships as a PR in the repo it belongs to, through that repo's own CI and
   `make clean-worktrees` removes worktrees whose PRs are merged or closed,
   keeping any with uncommitted work, extra commits or a filled-in `.env`.
 
+## MCP servers
+
+`.mcp.json` adds `microsoft-learn`: Microsoft's public docs, read-only, no
+login. Use it to check Azure and .NET facts. Queries go to Microsoft, so
+keep personal and estate details out of them. The personas don't get it:
+their tool lists are fixed.
+
 ## Running apps locally
 
 - From the worktree, use the repo's `make run` (and `make test`). Pass a free

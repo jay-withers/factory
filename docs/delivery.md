@@ -60,7 +60,8 @@ PR ──► required checks ──► merge (you, or Renovate auto-merge)
 Repos with this flow:
 
 - repo-agent, finances, career, security-testing: app + infra.
-- health: app + infra on Google Cloud, deploying to Cloud Run.
+- health: app + infra on Google Cloud, deploying to Cloud Run. Its `/mcp`
+  takes its own token (`MCP-TOKEN`), set by hand like its other secrets.
 - observability: obsview (its dashboards app, which replaced Grafana), app +
   infra. Its `make deploy` sets the whole env with `--replace-env-vars`, so a
   container app secret leaves its env (deploy) before Terraform removes it
