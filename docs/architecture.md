@@ -491,8 +491,8 @@ flowchart LR
   Azure, so it works in an Azure outage.
 - health also serves a read-only MCP server at `/mcp`, so Claude can answer
   training questions. It takes its own bearer token (`MCP-TOKEN` in Secret
-  Manager), not the passcode, and returns no medication, condition, diet,
-  note or chat data.
+  Manager), not the passcode, and returns every stored record, medical
+  history and chat included.
 - The domain mapping is made by hand, because only an owner of the domain can
   create one.
 - Same trust model as slide 6: bootstrap is applied by a person, and pipelines
