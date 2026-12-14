@@ -62,10 +62,10 @@ None.
 | 1 | factory | This plan | | #124 | done |
 | 2 | github-repos | Add the `gcp-observability` repo. The user applies | | github-repos#192 | done |
 | 3 | gcp-landingzone | `bootstrap`: project, deploy identity, public invoker, log bucket and sink, metrics scope, write bindings, BigQuery dataset; then `observability` as a `foundation` registry reader. The user applies | no Azure, events | gcp-landingzone#22, #23 | done |
-| 4 | none (the user) | Turn on the billing export into the dataset | costs | | to confirm |
+| 4 | none (the user) | Turn on the billing export into the dataset | costs | | done |
 | 5 | workflows, github-repos | `cloud: gcp` deploy records a `deployments` entry in `GCP_EVENTS_PROJECT`, which github-repos sets. A failed write only warns. A shared script waits for the feeds (steps 9, 10) | events | workflows#134, github-repos#194 | done |
-| 6 | gcp-observability | Service and runtime account; deploys, jobs, errors and SLO pages; a check that nothing is Azure. The user applies | outage, no Azure | | |
-| 7 | gcp-landingzone | `bootstrap`: the runtime account's reads of the log view, metrics and Cloud Run. The user applies | no Azure, events | | |
+| 6 | gcp-observability | Service and runtime account; deploys, jobs, errors and SLO pages; a check that nothing is Azure. The user applies | outage, no Azure | gcp-observability#2 | merged and applied, deploy pending |
+| 7 | gcp-landingzone | `bootstrap`: the runtime account's reads of the log view, metrics and Cloud Run. The user applies | no Azure, events | gcp-landingzone#25 | merged |
 | 8 | health | Take the new workflows release | events | | |
 | 9 | gcp-observability | Costs and platform pages, and the costs workflow | costs | | |
 | 10 | gcp-observability | Security and delivery feeds and pages | events | | |
