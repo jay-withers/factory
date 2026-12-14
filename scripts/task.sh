@@ -29,8 +29,8 @@ default="$(git -C "$dir" symbolic-ref --short refs/remotes/origin/HEAD)"
 default="${default#origin/}"
 
 mkdir -p "$root/worktrees"
-git -C "$dir" worktree add --quiet -b "$branch" "$worktree" "origin/$default"
-# Push to a same-named branch, not to the default it was cut from.
-git -C "$worktree" branch --quiet --unset-upstream 2>/dev/null || true
+# --no-track: push to a same-named branch, not the default it was cut from, and write no git
+# config, which a stale config.lock would fail.
+git -C "$dir" worktree add --quiet --no-track -b "$branch" "$worktree" "origin/$default"
 
 echo "$worktree"

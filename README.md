@@ -40,7 +40,8 @@ CATALOG.md                    generated repo list, imported by CLAUDE.md
 - **Isolation.** Each task gets its own git worktree on a fresh branch from
   the target's default branch. Parallel tasks don't collide, and `make sync`
   can always fast-forward the mirrors. It skips, and reports, any clone that
-  is dirty or off its default branch.
+  is dirty or off its default branch. It first deletes stale `.git/config.lock`
+  leftovers (`scripts/stale-locks.sh`: empty, read-only, over an hour old).
   Where a local `.claude/settings.local.json` turns on Claude Code's Bash
   sandbox, `make sync` also lists every clone's `.git/hooks` and
   `.git/config` in its `sandbox.filesystem.denyWrite`

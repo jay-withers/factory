@@ -14,7 +14,8 @@ ships as a PR in the repo it belongs to, through that repo's own CI and
   in them**. A `SessionStart` hook (`scripts/hooks/session-sync.sh`) runs the
   sync every time a session starts, resumes or is cleared, and reports any
   clone it had to skip. If it says the sync didn't run, the clones may be
-  stale.
+  stale. The sync also deletes stale `.git/config.lock` leftovers
+  (`scripts/stale-locks.sh`).
   Where `.claude/settings.local.json` turns on the Bash sandbox, the sync
   also rewrites its `sandbox.filesystem.denyWrite` to cover every clone's
   `.git/hooks` and `.git/config` (`scripts/sandbox-denies.py`), keeping
