@@ -91,7 +91,7 @@ flowchart LR
   class terraform-root-aks,market-agent parked
 ```
 
-- health and gcp-observability (being built) run on Google Cloud (slide 10);
+- health and gcp-observability run on Google Cloud (slide 10);
   the other apps run on Azure.
 - **Foundations** are applied first and change rarely. **Workloads** are the
   apps, each with its own Terraform, image and CD. **Shared tooling** is
@@ -410,8 +410,7 @@ flowchart LR
 - **Anything waiting for you is a GitHub issue.** Opening it emails you, and
   repo-agent's Sunday digest lists everything still open.
 - **health isn't here.** Its alerts are Google Cloud's own, by email, and
-  obsview doesn't show it. gcp-observability is being built to show it, from
-  Google alone.
+  obsview doesn't show it. gcp-observability shows it, from Google alone.
 - **A silent emitter is an alert too:** if `OpsEvents_CL` is quiet for two
   days, that fires.
 
@@ -470,13 +469,16 @@ flowchart LR
     boot["gcp-landingzone bootstrap<br/>projects, org policy, state bucket,<br/>Workload Identity pool, budget<br/>(by hand)"]
     found["foundation components<br/>Artifact Registry proxy for ghcr.io<br/>(cd-terraform, cloud: gcp)"]
     run["Cloud Run, europe-west1<br/>health: service, jobs, secrets, log bucket"]
-    logs[("estate log bucket<br/>every project's logs and deploy events")]
+    logs[("estate log bucket<br/>logs, deploy events and feeds")]
+    obsg["gcp-observability<br/>(Cloud Run)"]
     run -- "log sinks" --> logs
+    logs --> obsg
     boot -- "creates the pool and identities" --> found
     found --> run
   end
   person(["you"]) -- "applies" --> boot
   gha["GitHub Actions"] -- "Workload Identity Federation" --> found
+  gha -- "daily costs, security<br/>and delivery feeds" --> logs
 ```
 
 - `gcp-landingzone` is the counterpart of azure-landingzone. Org policy plays
@@ -486,8 +488,8 @@ flowchart LR
   environment to join. Its monitoring is Google's own, not obsview or the
   Azure alerts.
 - Every project's logs land in one log bucket in the observability project,
-  for gcp-observability to read. Deploy events join them once each app takes
-  the new workflows release. It uses nothing from
+  with deploy events. gcp-observability reads them, and its scheduled
+  workflows add costs, security findings and delivery. It uses nothing from
   Azure, so it works in an Azure outage.
 - health also serves a read-only MCP server at `/mcp`, so Claude can answer
   training questions. It takes its own bearer token (`MCP-TOKEN` in Secret
