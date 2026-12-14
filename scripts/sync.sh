@@ -10,6 +10,7 @@ repos_dir="$root/repos"
 self="$(basename "$(git -C "$root" remote get-url origin)" .git)"
 
 mkdir -p "$repos_dir"
+"$root/scripts/stale-locks.sh" "$root" || echo "! stale git locks not removed"
 
 json="$(gh repo list "$owner" --no-archived --limit 200 \
   --json name,description,repositoryTopics,defaultBranchRef,isTemplate)"
