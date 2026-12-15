@@ -1,14 +1,14 @@
 # Leave the current Azure subscription
 
-**Status:** proposed, parked while [gcp-observability](gcp-observability.md)
-is finished. The deadline is the end of December 2026.
+**Status:** active. The deadline is the end of December 2026.
 **Owner of decisions:** the user.
 
 ## Why
 
 The current Azure subscription is going away. Everything on it moves to the
 user's own Google Cloud, their own Azure subscription (a separate tenant) or
-AWS. health has already left.
+AWS. health has already left. The split across three clouds is deliberate:
+the user wants multicloud experience, so don't consolidate it to save work.
 
 ## Outcome
 
@@ -23,6 +23,8 @@ AWS. health has already left.
 
 - Moving health or gcp-observability, which are already on Google Cloud.
 - Running the AKS cluster or resuming market-agent.
+- Hosting apps on Cloudflare, considered and declined for now: Containers cost
+  about $5/month and need a new pipeline. A new app is the place to try it.
 
 ## Decisions
 
@@ -44,8 +46,8 @@ None.
 
 | # | Repo | Change | Criteria it delivers | PR | Status |
 | --- | --- | --- | --- | --- | --- |
-| 0 | none (the user) | Copy off the old subscription: github-repos and cloudflare state (`sttfsharedjw`), every app's blobs and Key Vault secrets, and last month's cost by service | none lost | | **do first** |
-| 1a | factory | Fix [greenfield.md](../greenfield.md): github-repos and cloudflare state must be copied, not started fresh | none lost | | in progress |
+| 0 | none (the user) | Copy off the old subscription: github-repos and cloudflare state (`sttfsharedjw`), every app's blobs and Key Vault secrets, and last month's cost by service | none lost | | done |
+| 1a | factory | Fix [greenfield.md](../greenfield.md): github-repos and cloudflare state must be copied, not started fresh | none lost | [#135](https://github.com/jay-withers/factory/pull/135) | done |
 | 1b | every repo with a literal | At rebuild time, when the new subscription exists: change the tenant literals, rename `sttfsharedjw`, and size `monthly_budget` (no credit and no spending cap) from step 0's costs. Backend renames merge only after the new account exists, or the old pipelines break | nothing old | | |
 | 2 | none (the user applies) | Rebuild by greenfield.md steps 0 to 9. Push the github-repos state after `terraform state rm` of its `azurerm_*` resources, and cloudflare's as it is | apps work | | |
 | 3 | gcp-landingzone, github-repos, finances, cloudflare | Move finances to Google Cloud, using health's move (health#366) as the template. If it isn't cut over 10 days in, put it on own Azure and port it later | apps work, none lost | | |
