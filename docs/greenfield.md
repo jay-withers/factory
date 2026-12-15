@@ -69,15 +69,6 @@ most a day old and encrypted to the owner's offline age key. Each app's README
   and `az account set -s <subscription>`. Also `gh auth login` and
   PowerShell 7 (for step 2). toolchain's `setup.sh` installs all of
   this.
-- Register the resource providers the platform needs. `Microsoft.App`
-  fails with `MissingSubscriptionRegistration` otherwise:
-
-  ```bash
-  for ns in Microsoft.App Microsoft.OperationalInsights Microsoft.Insights; do
-    az provider register --namespace "$ns"
-  done
-  ```
-
 - Decide whether the old subscription will still exist. Storage account
   names are global, so while `sttfsharedjw` exists anywhere you can't reuse
   the name (see step 2). If it does, pick the new name now and check it with
@@ -102,7 +93,8 @@ resources.
    it names GitHub IDs, not Azure ones.
 2. `make apply C=bootstrap`. It creates both state accounts (names seeded
    from the subscription ID, so they're new) and the landing zone's apply
-   identity.
+   identity. Its provider block also registers the resource providers the
+   platform needs (`Microsoft.App` and the monitoring ones).
 3. Put the new account names in the backend literals: the four
    `terraform/<component>/backend.tf` files (the platform account), and
    terraform-root-aks' `terraform/backends/dev.hcl` (the landing zone
@@ -112,7 +104,8 @@ resources.
 ### 2. github-repos: the shared state account
 
 `make bootstrap` (`scripts/bootstrap-state.ps1`) creates `rg-tfstate-shared`,
-`sttfsharedjw`, github-repos' own container and the operator's blob grant.
+the shared state account (`sttfsharedjw2`), github-repos' own container and
+apply identity, and the operator's blob grant.
 
 **Then put github-repos' old state in that container**, before anything runs
 in github-repos. Take the copy saved before you left, and remove everything
@@ -120,25 +113,23 @@ Azure from it, since those resources are in the old subscription and the new
 apply creates them again. Keep the `github_*` ones:
 
 ```bash
-cp github-repos.tfstate prepared.tfstate
-terraform state list -state=prepared.tfstate | grep -E '(^|\.)azurerm_' | grep -Ev '(^|\.)data\.' |
-  while IFS= read -r addr; do terraform state rm -state=prepared.tfstate "$addr"; done
-cd github-repos && make init                  # the new backend
-terraform -chdir=terraform state push "$OLDPWD/prepared.tfstate"
-make plan                                     # azurerm_* to add
+# In the github-repos checkout, with the saved copy beside it.
+jq '.resources |= map(select(.type | startswith("azurerm_") | not))
+    | .outputs |= del(.state_backend_config, .state_github_secrets)' \
+  github-repos.tfstate > prepared.tfstate
+make init                                     # the new backend
+terraform -chdir=terraform state push "$PWD/prepared.tfstate"
+terraform -chdir=terraform state list | grep -c '^github_'
 ```
 
-Environment variables and secrets plan as updates, since they carry the new
-identities. Don't continue while the plan creates or destroys a
-`github_repository`, ruleset or environment.
+`make plan` can't run until step 6: it looks up what step 5 creates. Delete
+both copies after step 6, since the old one holds storage keys.
 
-If the old `sttfsharedjw` still exists, choose a new name and change it in
-one sweep before running the script. It appears in:
+While the old account exists its name can't be reused, so choose a new one and
+change it in one sweep before running the script. It appears in:
 
 - github-repos: `scripts/bootstrap-state.ps1`, `terraform/versions.tf`, and
   the `storage_account_name` default in `terraform/variables.tf`.
-- azure-landingzone: the `github_repos_apply.storage_account_name` default in
-  `terraform/governance/variables.tf`.
 - `terraform/backends/*.hcl` in azure-container-apps, cloudflare, market-agent,
   repo-agent, finances, career, security-testing and observability.
 
@@ -148,14 +139,15 @@ From the step 1 branch, in order:
 
 ```bash
 make apply C=management
-make apply C=governance     # needs management's workspace and step 2's account
+make apply C=governance     # needs management's workspace
 make apply C=connectivity
 make apply C=landingzones   # needs the hub and the private DNS zones
 ```
 
-governance creates github-repos' apply identity. landingzones creates AKS's
-resource group, identity and state container. Check the alert email lists in
-the management and governance tfvars. Then merge the step 1 PR.
+landingzones creates AKS's resource group, identity and state container. Check
+the alert email lists in the management and governance tfvars, and
+`budget_start_date`: Azure refuses a new budget that starts before the current
+month. Then merge the step 1 PR.
 
 ### 4. github-repos, pass 1
 
@@ -182,15 +174,31 @@ and need an `import`.
 ### 5. azure-container-apps
 
 Export the operator variables that step 6 will later set on its `dev`
-environment: `TF_VAR_alert_email_address`. Then run `make apply ENV=dev`. It
-creates `rg-platform-dev`, the environment, Log Analytics and the events
-rule. Note `make outputs`: you'll need its default domain and verification
-ID below.
+environment: `TF_VAR_alert_email_address`. Set `budget_start_date` to the
+current month, then run `make apply ENV=dev`. It creates `rg-platform-dev`,
+the environment, Log Analytics and the events rule. You'll need its default
+domain and verification ID below:
+
+```bash
+az containerapp env show -n cae-platform-dev -g rg-platform-dev \
+  --query "{domain:properties.defaultDomain, verification:properties.customDomainConfiguration.customDomainVerificationId}"
+```
 
 ### 6. github-repos, full apply
 
-`make apply`, locally, as yourself. Its state is the one from step 2.
-This one apply:
+Step 2's script made the `github-repos` container, so import it first:
+
+```bash
+terraform -chdir=terraform import azurerm_storage_container.self \
+  "/subscriptions/<subscription>/resourceGroups/rg-tfstate-shared/providers/Microsoft.Storage/storageAccounts/sttfsharedjw2/blobServices/default/containers/github-repos"
+```
+
+Then `make plan`. Environment variables plan as updates, since they carry the
+new identities. Stop if it creates or destroys a `github_repository`, ruleset
+or environment. Check `echo "$TF_VAR_operator" | jq .` too: its email and
+object ID are copied to every repo.
+
+Then `make apply`, locally, as yourself. This one apply:
 
 - creates every Azure app's resource group, identity, state container and
   grants;
@@ -222,10 +230,12 @@ binds its custom domain.
 For each of repo-agent, finances, career, security-testing and
 market-agent (the order doesn't matter between them):
 
-1. Run cd-terraform. It creates the app and jobs on the placeholder image.
-   Grants outside the app's own resource group are a local `make apply`
-   (security-testing's subscription Reader, for example). The repo's README
-   says which.
+1. The first apply. Run it locally (`make apply`) for security-testing
+   (Reader on the subscription) and career (its certificate is in the
+   platform's resource group): cd-terraform gets a 403 on anything outside the
+   app's own group. The others can use cd-terraform. It creates the app and
+   jobs on the placeholder image. An app with a custom domain needs step 7
+   applied first, or Azure refuses the hostname.
 2. `make secrets`, and set the values saved before the move. For
    finances and career that includes the R2 token's two halves, and a **new**
    drill key generated straight into the vault (`make secrets` prints the
@@ -278,16 +288,16 @@ delivery feeds need its GitHub App.
 
 | Value | Where | Changes when |
 | --- | --- | --- |
-| Region `westeurope` | azure-landingzone `*/terraform.tfvars` and `variables.tf` defaults, github-repos `variables.tf` and `scripts/bootstrap-state.ps1` (market-agent's default is already `northeurope`) | New subscription refused the region (`bootstrap` moved to `northeurope`, 2026-12-15) |
-| Operator object ID (`b168eef0-…`) | azure-landingzone `bootstrap/terraform.tfvars` (×2) | New tenant |
+| Region `northeurope` | azure-landingzone `*/terraform.tfvars` and `variables.tf` defaults, github-repos `variables.tf` and `scripts/bootstrap-state.ps1` (market-agent's default is already `northeurope`) | New subscription refused the region (`bootstrap` moved to `northeurope`, 2026-12-15) |
+| Operator object ID (`eef251e7-…`) | azure-landingzone `bootstrap/terraform.tfvars` (×2) | New tenant |
 | `TF_VAR_OPERATOR` (object ID, UPN, email) | github-repos `apply` environment, set by hand | New tenant |
-| `sttfstatedev02d6`, `stlzstatedev02d6` | azure-landingzone `*/backend.tf` (×4), terraform-root-aks `backends/dev.hcl` | New subscription (names derived from its ID) |
-| `sttfsharedjw` | See step 2 | Only if the old account still exists, which it does when the old subscription isn't deleted first |
+| `sttfstatedevcbe0`, `stlzstatedevcbe0` | azure-landingzone `*/backend.tf` (×4), terraform-root-aks `backends/dev.hcl` | New subscription (names derived from its ID) |
+| `sttfsharedjw2` | See step 2 | Only if the old account still exists, which it does when the old subscription isn't deleted first |
 | `container_apps_default_domain`, `custom_domain_verification_id` | cloudflare `environments/dev.tfvars` | New Container Apps environment |
 | Organization ID `668995077740`, billing account `01B172-6360A2-5D15E2` | gcp-landingzone `bootstrap/terraform.tfvars` | New Google organization or billing account |
 | Platform project number `729113118420` (in the Workload Identity provider's name) | github-repos `terraform.tfvars` (`pipeline_environments`' `gcp` blocks) | New platform project |
 | `jaywithers-platform`, `jaywithers-health-dev`, `jaywithers-observability-dev`, `jaywithers-tfstate` | gcp-landingzone `bootstrap/terraform.tfvars` and `foundation/terraform.tfvars`, the bucket also in `bootstrap/versions.tf`'s and `foundation/versions.tf`'s backend blocks (and the gcloud steps in its README); the platform project's, health's and observability's service accounts, and the events project, also in github-repos `terraform.tfvars` (`pipeline_environments`) | Never reusable once deleted: a new organization needs new IDs |
-| `monthly_budget = 150` | azure-landingzone `governance/terraform.tfvars`; observability's obsview `BUDGET` setting (default 150) | A subscription without the Visual Studio credit: set what you'd pay, since nothing stops spend there |
+| `monthly_budget = 10` | azure-landingzone `governance/terraform.tfvars`; observability's obsview `BUDGET` setting (default 150) | A subscription without the Visual Studio credit: set what you'd pay, since nothing stops spend there |
 
 These don't change:
 
