@@ -449,7 +449,7 @@ GitHub environment. It sets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and
 `AZURE_SUBSCRIPTION_ID` on that environment.
 
 - **State containers:** github-repos creates each consumer's container in
-  `sttfsharedjw` too (`azurerm_storage_container.consumer`, `prevent_destroy`,
+  `sttfsharedjw2` too (`azurerm_storage_container.consumer`, `prevent_destroy`,
   github-repos#93), so a new consumer is one tfvars entry.
   `scripts/bootstrap-state.ps1` only makes the account and github-repos' own
   container.

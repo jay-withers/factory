@@ -314,7 +314,7 @@ flowchart LR
   applyenv -- "OIDC" --> appl["apply identities<br/>Contributor + User Access Admin"]
   lz["azure-landingzone<br/>bootstrap / governance"] -- "creates and grants" --> appl
   ghr["github-repos"] -- "creates and grants" --> uai
-  uai --> state[("sttfsharedjw<br/>Terraform state")]
+  uai --> state[("sttfsharedjw2<br/>Terraform state")]
   appl --> state
 ```
 
