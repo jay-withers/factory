@@ -115,14 +115,16 @@ apply creates them again. Keep the `github_*` ones:
 
 ```bash
 cp github-repos.tfstate prepared.tfstate
-terraform state list -state=prepared.tfstate | grep -E '(^|\.)azurerm_' | grep -v '^data\.' |
+terraform state list -state=prepared.tfstate | grep -E '(^|\.)azurerm_' | grep -Ev '(^|\.)data\.' |
   while IFS= read -r addr; do terraform state rm -state=prepared.tfstate "$addr"; done
 cd github-repos && make init                  # the new backend
 terraform -chdir=terraform state push "$OLDPWD/prepared.tfstate"
-make plan                                     # no github_* changes, azurerm_* to add
+make plan                                     # azurerm_* to add
 ```
 
-Don't continue while the plan shows a `github_repository` to create.
+Environment variables and secrets plan as updates, since they carry the new
+identities. Don't continue while the plan creates or destroys a
+`github_repository`, ruleset or environment.
 
 If the old `sttfsharedjw` still exists, choose a new name and change it in
 one sweep before running the script. It appears in:
