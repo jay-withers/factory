@@ -225,10 +225,11 @@ gcp-landingzone's README "Manual steps", in order:
 6. `foundation`: run gcp-landingzone's cd-terraform. It needs github-repos'
    `apply` environment for gcp-landingzone (Azure step 6).
 
-Apps on GCP (health) need bootstrap first, for their project, deploy identity
-and state prefix, and foundation before their first apply, for the ghcr.io
-proxy. Then follow health's README "First-time setup", which includes creating
-the domain mapping by hand.
+Apps on GCP (health, gcp-observability) need bootstrap first, for their
+project, deploy identity and state prefix, and foundation before their first
+apply, for the ghcr.io proxy. Then follow each one's README "First-time
+setup". Domain mappings are made by hand, and gcp-observability's security and
+delivery feeds need its GitHub App.
 
 ## Values tied to the old tenant
 

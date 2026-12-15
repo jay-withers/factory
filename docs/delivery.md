@@ -633,8 +633,14 @@ and binds it, through the `github` Workload Identity pool, to the main-only
   `jaywithers-observability-dev`, fed by sinks on the `apps` folder and the
   platform project. Each app's deploy account may write log entries there
   (`logging.logWriter`), and the project's metrics scope covers the others.
-  gcp-observability will read it; its deploy account has no
+  gcp-observability reads it; its deploy account has no
   `logging.configWriter`, so it can't delete or filter the bucket.
+- **gcp-observability's feeds:** its `schedule-costs`,
+  `schedule-vulnerabilities` and `schedule-delivery` workflows write the
+  `costs`, `vulnerabilities`, `delivery` and `ops-events` logs as its deploy
+  account, which also reads the billing export. The last two feeds need a
+  read-only GitHub App (`SECURITY_FEED_APP_ID` and `SECURITY_FEED_APP_KEY` on
+  its `dev` environment) and skip without it.
 - **No drift event.** The events table is Azure's, so a GCP drift check
   writes its status to the job summary and warns on drift.
 
