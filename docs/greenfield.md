@@ -84,6 +84,12 @@ most a day old and encrypted to the owner's offline age key. Each app's README
   `az storage account check-name`.
 - Get the operator's new Entra object ID and UPN:
   `az ad signed-in-user show --query '{id:id,upn:userPrincipalName}'`.
+- Find a region the new subscription accepts. A new subscription can be
+  refused storage accounts in a region (`RequestDisallowedByAzure:
+  locationineligible`, which happened in `westeurope` in December 2026). Try
+  a throwaway storage account in `northeurope`, `uksouth`, `swedencentral`
+  and `germanywestcentral` and use one that works. Bootstrap's `location`
+  is the first place it shows; the other components' follow at their step.
 
 ### 1. azure-landingzone `bootstrap`
 
@@ -272,6 +278,7 @@ delivery feeds need its GitHub App.
 
 | Value | Where | Changes when |
 | --- | --- | --- |
+| Region `westeurope` | azure-landingzone `*/terraform.tfvars` and `variables.tf` defaults, github-repos `variables.tf` and `scripts/bootstrap-state.ps1` (market-agent's default is already `northeurope`) | New subscription refused the region (`bootstrap` moved to `northeurope`, 2026-12-15) |
 | Operator object ID (`b168eef0-…`) | azure-landingzone `bootstrap/terraform.tfvars` (×2) | New tenant |
 | `TF_VAR_OPERATOR` (object ID, UPN, email) | github-repos `apply` environment, set by hand | New tenant |
 | `sttfstatedev02d6`, `stlzstatedev02d6` | azure-landingzone `*/backend.tf` (×4), terraform-root-aks `backends/dev.hcl` | New subscription (names derived from its ID) |
