@@ -45,7 +45,8 @@ None.
 | # | Repo | Change | Criteria it delivers | PR | Status |
 | --- | --- | --- | --- | --- | --- |
 | 0 | none (the user) | Copy off the old subscription: github-repos and cloudflare state (`sttfsharedjw`), every app's blobs and Key Vault secrets, and last month's cost by service | none lost | | **do first** |
-| 1 | factory and every repo with a literal | Fix [greenfield.md](../greenfield.md): github-repos and cloudflare state must be copied, not started fresh. Change the tenant literals, rename `sttfsharedjw`, size `monthly_budget` (no credit and no spending cap), keep the firewall off | nothing old | | |
+| 1a | factory | Fix [greenfield.md](../greenfield.md): github-repos and cloudflare state must be copied, not started fresh | none lost | | in progress |
+| 1b | every repo with a literal | At rebuild time, when the new subscription exists: change the tenant literals, rename `sttfsharedjw`, and size `monthly_budget` (no credit and no spending cap) from step 0's costs. Backend renames merge only after the new account exists, or the old pipelines break | nothing old | | |
 | 2 | none (the user applies) | Rebuild by greenfield.md steps 0 to 9. Push the github-repos state after `terraform state rm` of its `azurerm_*` resources, and cloudflare's as it is | apps work | | |
 | 3 | gcp-landingzone, github-repos, finances, cloudflare | Move finances to Google Cloud, using health's move (health#366) as the template. If it isn't cut over 10 days in, put it on own Azure and port it later | apps work, none lost | | |
 | 4 | github-repos, aws-landingzone, repo-agent | After the deadline work. Rewrite [aws-learning.md](aws-learning.md) without the shadow run. Pin an AWS provider from before 5 December 2026 (HashiCorp freeze) | apps work | | |

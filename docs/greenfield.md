@@ -31,7 +31,16 @@ None of this comes back from Terraform. Copy it out first:
   doesn't touch it.
 - **Anything in `.env` files** you only have on the old machine.
 
-Terraform state does not need copying: every root starts fresh.
+**Two states must be copied**, because the things they manage don't live in
+Azure and start fresh would try to create them again:
+
+- **github-repos:** every repository, ruleset and environment. Download its
+  blob from `sttfsharedjw` (container `github-repos`, `terraform.tfstate`).
+- **cloudflare:** the DNS records and the backup bucket. Download its blob
+  (container `cloudflare`, `dev.terraform.tfstate`).
+
+Every other root manages only Azure resources, so it starts fresh. The Google
+roots keep their state in Google's bucket, which an Azure move doesn't touch.
 
 If the old tenant is already gone, finances' and career's documents
 (and health's) are still in Cloudflare R2 (`jw-app-backups`, see delivery.md's Backups), at
@@ -71,7 +80,8 @@ most a day old and encrypted to the owner's offline age key. Each app's README
 
 - Decide whether the old subscription will still exist. Storage account
   names are global, so while `sttfsharedjw` exists anywhere you can't reuse
-  the name (see step 2).
+  the name (see step 2). If it does, pick the new name now and check it with
+  `az storage account check-name`.
 - Get the operator's new Entra object ID and UPN:
   `az ad signed-in-user show --query '{id:id,upn:userPrincipalName}'`.
 
@@ -97,6 +107,24 @@ resources.
 
 `make bootstrap` (`scripts/bootstrap-state.ps1`) creates `rg-tfstate-shared`,
 `sttfsharedjw`, github-repos' own container and the operator's blob grant.
+
+**Then put github-repos' old state in that container**, before anything runs
+in github-repos. Take the copy saved before you left, and remove everything
+Azure from it, since those resources are in the old subscription and the new
+apply creates them again. Keep the `github_*` ones:
+
+```bash
+cp github-repos.tfstate prepared.tfstate
+terraform state list -state=prepared.tfstate | grep -E '(^|\.)azurerm_' | grep -Ev '(^|\.)data\.' |
+  while IFS= read -r addr; do terraform state rm -state=prepared.tfstate "$addr"; done
+cd github-repos && make init                  # the new backend
+terraform -chdir=terraform state push "$OLDPWD/prepared.tfstate"
+make plan                                     # azurerm_* to add
+```
+
+Environment variables and secrets plan as updates, since they carry the new
+identities. Don't continue while the plan creates or destroys a
+`github_repository`, ruleset or environment.
 
 If the old `sttfsharedjw` still exists, choose a new name and change it in
 one sweep before running the script. It appears in:
@@ -155,7 +183,8 @@ ID below.
 
 ### 6. github-repos, full apply
 
-`make apply`, locally, as yourself. This one apply:
+`make apply`, locally, as yourself. Its state is the one from step 2.
+This one apply:
 
 - creates every Azure app's resource group, identity, state container and
   grants;
@@ -163,6 +192,12 @@ ID below.
   `AZURE_SUBSCRIPTION_ID` at the new tenant;
 - sets the operator `TF_VAR_*` and events variables;
 - sets the `apply` environments for itself, azure-landingzone and AKS.
+
+Now push cloudflare's old state into the container this apply just made
+(`make init` in cloudflare, then `terraform -chdir=terraform state push` with
+the copy saved before you left). Nothing in it is Azure, so it needs no
+editing. Skip this and step 7 tries to create every record and the backup
+bucket again.
 
 From here, every repo plans on merge and applies through cd-terraform as
 usual. To check, run `schedule-drift` in github-repos and azure-landingzone:
@@ -195,7 +230,9 @@ market-agent (the order doesn't matter between them):
    market-agent's database into its new server.
 4. Run `cd-publish` with the latest release tag to replace the placeholder.
    The smoke test proves it.
-5. For a custom domain, run `make bind-domain` once cloudflare is applied.
+5. For a custom domain, run `make bind-domain` once cloudflare is applied. If
+   Azure refuses because the name is still bound in the old environment,
+   delete that app there first.
 
 ### 9. observability
 
@@ -238,7 +275,7 @@ delivery feeds need its GitHub App.
 | Operator object ID (`b168eef0-…`) | azure-landingzone `bootstrap/terraform.tfvars` (×2) | New tenant |
 | `TF_VAR_OPERATOR` (object ID, UPN, email) | github-repos `apply` environment, set by hand | New tenant |
 | `sttfstatedev02d6`, `stlzstatedev02d6` | azure-landingzone `*/backend.tf` (×4), terraform-root-aks `backends/dev.hcl` | New subscription (names derived from its ID) |
-| `sttfsharedjw` | See step 2 | Only if the old account still exists |
+| `sttfsharedjw` | See step 2 | Only if the old account still exists, which it does when the old subscription isn't deleted first |
 | `container_apps_default_domain`, `custom_domain_verification_id` | cloudflare `environments/dev.tfvars` | New Container Apps environment |
 | Organization ID `668995077740`, billing account `01B172-6360A2-5D15E2` | gcp-landingzone `bootstrap/terraform.tfvars` | New Google organization or billing account |
 | Platform project number `729113118420` (in the Workload Identity provider's name) | github-repos `terraform.tfvars` (`pipeline_environments`' `gcp` blocks) | New platform project |
