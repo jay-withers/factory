@@ -45,13 +45,13 @@ None.
 
 | # | Repo | Change | Criteria it delivers | PR | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1 | gcp-landingzone | Add the `finances` project, its services and its app identity (`apps.finances`), and the foundation reader. The user applies bootstrap, then foundation | project exists | | |
-| 2 | github-repos | Give finances' `dev` environment its GCP variables (from step 1's outputs) and `events_project`. The Azure identity stays until step 6 | pipeline can deploy | | |
-| 3 | finances | Port the app: store and settings to Cloud Storage and Secret Manager, telemetry to Cloud Logging, the CLI, a migration script, Terraform (Cloud Run service and jobs, Scheduler, secrets, domain), workflows, docs | works, none lost | | |
-| 4 | gcp-observability | Add finances to `feed_repos` | on the dashboards | | |
-| 5 | the user, then cloudflare | The user runs the migration script, then `make bind-domain`-style mapping for the domain. cloudflare points `finances` at `ghs.googlehosted.com` | cut over | | |
+| 1 | gcp-landingzone | Add the `finances` project, its services and its app identity (`apps.finances`), and the foundation reader. The user applies bootstrap, then foundation | project exists |  | done |
+| 2 | github-repos | Give finances' `dev` environment its GCP variables (from step 1's outputs) and `events_project`. The Azure identity stays until step 6 | pipeline can deploy | [#202](https://github.com/jay-withers/github-repos/pull/202) | done |
+| 3 | finances | Port the app: store and settings to Cloud Storage and Secret Manager, telemetry to Cloud Logging, the CLI, a migration script, Terraform (Cloud Run service and jobs, Scheduler, secrets, domain), workflows, docs | works, none lost | [#344](https://github.com/jay-withers/finances/pull/344) | done |
+| 4 | gcp-observability | Add finances to `feed_repos` | on the dashboards | [#12](https://github.com/jay-withers/gcp-observability/pull/12) | done |
+| 5 | the user, then cloudflare | The user runs the migration script, then `make bind-domain`-style mapping for the domain. cloudflare points `finances` at `ghs.googlehosted.com` | cut over | [#60](https://github.com/jay-withers/cloudflare/pull/60) | done 2026-12-16 |
 | 6 | github-repos, azure-container-apps, observability | Retire finances' Azure identity, group, state and tenant entry, and its obsview row | nothing old | | |
-| 7 | factory | Update delivery.md, architecture.md, greenfield.md and the catalogue wording | docs true | | |
+| 7 | factory | Update delivery.md, architecture.md, greenfield.md and the catalogue wording | docs true | this PR | done, bar what step 6 changes |
 
 ## Risks and rollback
 

@@ -59,8 +59,8 @@ PR ──► required checks ──► merge (you, or Renovate auto-merge)
 
 Repos with this flow:
 
-- repo-agent, finances, career, security-testing: app + infra.
-- health: app + infra on Google Cloud, deploying to Cloud Run. Its `/mcp`
+- repo-agent, career, security-testing: app + infra.
+- health, finances: app + infra on Google Cloud, deploying to Cloud Run. health's `/mcp`
   takes its own token (`MCP-TOKEN`), set by hand like its other secrets.
 - observability: obsview (its dashboards app, which replaced Grafana), app +
   infra. Its `make deploy` sets the whole env with `--replace-env-vars`, so a
@@ -140,7 +140,7 @@ smoke test passed. A rolled-back release still shows there as deployed.
 `Deployments_CL` (obsview's Deploys page) has the real outcome.
 
 Repos with it: health, finances, career, market-agent, observability
-(apps, most with jobs; health's is Cloud Run, below); repo-agent, security-testing (jobs).
+(apps, most with jobs; health's and finances' are Cloud Run, below); repo-agent, security-testing (jobs).
 `scripts/smoke.sh` (and `smoke-cloud-run.sh`, below) lives in
 jay-withers/workflows, and each repo's
 `make smoke` fetches it at its pinned commit. Change it there, and it reaches
@@ -164,18 +164,18 @@ each repo with that repo's next pin bump.
 
 health, finances and career each run a nightly **backup job**
 (`<app> backup`: 02:30, 02:45 and 03:00 UTC) that copies its documents, exactly
-as stored, to the cloudflare repo's R2 bucket `jw-app-backups`, off Azure
-entirely. Each copy is age-encrypted to the owner's offline key and to a
-**drill key** in the app's Key Vault (health: its documents are in Cloud
-Storage and its secrets in Secret Manager), then downloaded, decrypted with the drill
+as stored, to the cloudflare repo's R2 bucket `jw-app-backups`, off the app's
+own cloud. Each copy is age-encrypted to the owner's offline key and to a
+**drill key** in the app's Key Vault (health, finances: documents in Cloud
+Storage and secrets in Secret Manager), then downloaded, decrypted with the drill
 key, compared byte for byte and parsed, so every run proves its copy restores.
 `daily/<app>/<timestamp>/` is kept 30 days and `monthly/<app>/<yyyy-mm>/` a
 year, by R2 lifecycle rules in the cloudflare repo; nothing in the apps deletes.
 
 - **A failed run** is a failed job, so the platform's job-failure alert fires
-  (health's own Google Cloud alerts, for health).
+  (their own Google Cloud alerts, for health and finances).
   Its log names each problem as `backup: FAIL ...`.
-- **Each app needs three Key Vault secrets before the first release with the
+- **Each app needs three secrets (Key Vault or Secret Manager) before the first release with the
   job deploys:** `R2-ACCESS-KEY-ID`, `R2-SECRET-ACCESS-KEY` (one R2 token,
   Object Read & Write on that bucket only, shared by the three apps) and its
   own `BACKUP-AGE-DRILL-KEY`. The backup job's `selfcheck` checks all three, so
@@ -497,8 +497,8 @@ GitHub environment. It sets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and
 - **Delete locks: pipelines create, people remove.** Every consumer has
   **Resource Lock Creator** (custom role: `locks/read` + `locks/write`, no
   `delete`) on each of its `deploy_resource_groups`. Each store of record
-  (the resources already carrying `prevent_destroy`: finances', health's,
-  career's and market-agent's storage accounts) has a `CanNotDelete`
+  (the resources already carrying `prevent_destroy`: career's and
+  market-agent's storage accounts) has a `CanNotDelete`
   `azurerm_management_lock` beside it, as bootstrap's state accounts do.
   Rule: a new `prevent_destroy` store gets a lock too. Whole
   resource groups are deliberately **not** locked: a group lock covers every
@@ -598,7 +598,7 @@ and binds it, through the `github` Workload Identity pool, to the main-only
 - **State:** one bucket, `jaywithers-tfstate`, one prefix per repo.
   bootstrap's own is `bootstrap/`, which no pipeline can reach.
 - **Apps deploy as a service account bootstrap creates** (`apps`:
-  `health-deploy@jaywithers-health-dev`), bound to the app repo's
+  `health-deploy@jaywithers-health-dev`, `finances-deploy@jaywithers-finances-dev`), bound to the app repo's
   `environment:dev` subject. It holds the app's state prefix and roles that
   stop at its own project, apart from writing events (below). A service account, not the bare GitHub principal,
   because a Cloud Run domain mapping's creator must be a Search Console

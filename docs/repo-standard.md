@@ -349,7 +349,7 @@ required checks, a different language inside.
 
 ## App repos (Cloud Run)
 
-health is the first, and the one to copy. Everything under Container Apps
+health was the first, and is the one to copy; finances is the second. Everything under Container Apps
 applies except what differs here. The foundations are gcp-landingzone's, and
 [delivery.md](delivery.md#identities-and-permissions) has the identities and
 deploys.

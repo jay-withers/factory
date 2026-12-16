@@ -81,6 +81,7 @@ flowchart LR
   azure-landingzone --> terraform-root-aks
   azure-container-apps --> apps
   gcp-landingzone --> health
+  gcp-landingzone --> finances
   gcp-landingzone --> gcp-observability
   github-repos -. "settings, identities, state" .-> apps
   cloudflare -. "DNS for custom domains" .-> apps
@@ -91,7 +92,7 @@ flowchart LR
   class terraform-root-aks,market-agent parked
 ```
 
-- health and gcp-observability run on Google Cloud (slide 10);
+- health, finances and gcp-observability run on Google Cloud (slide 10);
   the other apps run on Azure.
 - **Foundations** are applied first and change rarely. **Workloads** are the
   apps, each with its own Terraform, image and CD. **Shared tooling** is
@@ -213,7 +214,7 @@ not delete them.
 
 ```mermaid
 flowchart LR
-  user(["browser"]) -- "finances.jaywithers.uk" --> dns["Cloudflare DNS<br/>CNAME + asuid TXT<br/>(DNS only, not proxied)"]
+  user(["browser"]) -- "career.jaywithers.uk" --> dns["Cloudflare DNS<br/>CNAME + asuid TXT<br/>(DNS only, not proxied)"]
   dns --> ca["container app<br/>managed certificate<br/>scale to zero"]
   subgraph image["image: dev-containers python-app base"]
     gate["appkit: security headers,<br/>passcode gate, secrets"]
@@ -228,8 +229,8 @@ flowchart LR
   ca -. "logs" .-> law["shared Log Analytics"]
 ```
 
-- finances is the example. career has the same shape, and health the same
-  app on Cloud Run (slide 10).
+- career is the example. health and finances have the same shape on Cloud Run
+  (slide 10).
   observability (obsview) is a stateless app over the workspace, and the one
   web app that isn't Python: ASP.NET Core on dev-containers' `dotnet-app`,
   with its passcode gate and headers ported from appkit rather than
@@ -409,8 +410,8 @@ flowchart LR
   Dependabot, checkov waivers, ZAP).
 - **Anything waiting for you is a GitHub issue.** Opening it emails you, and
   repo-agent's Sunday digest lists everything still open.
-- **health isn't here.** Its alerts are Google Cloud's own, by email, and
-  obsview doesn't show it. gcp-observability shows it, from Google alone.
+- **health and finances aren't here.** Their alerts are Google Cloud's own, by email, and
+  obsview doesn't show them. gcp-observability does, from Google alone.
 - **A silent emitter is an alert too:** if `OpsEvents_CL` is quiet for two
   days, that fires.
 
@@ -433,7 +434,7 @@ anything.
 ```mermaid
 flowchart LR
   subgraph az["Azure"]
-    blob[("app storage<br/>finances, career")]
+    blob[("app storage<br/>career")]
     job["backup job, nightly<br/>(appkit.backup)"]
     drill["drill key<br/>in Key Vault"]
   end
@@ -443,8 +444,8 @@ flowchart LR
   owner(["owner's offline key"]) -. "real restore" .-> r2
 ```
 
-- health does the same from Cloud Run, with its documents in a Cloud Storage
-  bucket and its drill key in Secret Manager.
+- health and finances do the same from Cloud Run, with their documents in Cloud
+  Storage buckets and their drill keys in Secret Manager.
 - Off Azure entirely, in R2, which the `cloudflare` repo manages. Retention is
   R2 lifecycle rules, and nothing in the apps deletes.
 - **Every run proves its copy restores.** It reads the copy back, decrypts it
@@ -468,7 +469,7 @@ flowchart LR
   subgraph org["GCP organization (Cloud Identity on jaywithers.uk)"]
     boot["gcp-landingzone bootstrap<br/>projects, org policy, state bucket,<br/>Workload Identity pool, budget<br/>(by hand)"]
     found["foundation components<br/>Artifact Registry proxy for ghcr.io<br/>(cd-terraform, cloud: gcp)"]
-    run["Cloud Run, europe-west1<br/>health: service, jobs, secrets, log bucket"]
+    run["Cloud Run, europe-west1<br/>health, finances: service, jobs, secrets, data bucket"]
     logs[("estate log bucket<br/>logs, deploy events and feeds")]
     obsg["gcp-observability<br/>(Cloud Run)"]
     run -- "log sinks" --> logs
@@ -484,8 +485,8 @@ flowchart LR
 - `gcp-landingzone` is the counterpart of azure-landingzone. Org policy plays
   the part of Azure Policy: one region, no service-account keys, no public
   buckets.
-- **health runs here**, on Cloud Run, in its own project: there's no shared
-  environment to join. Its monitoring is Google's own, not obsview or the
+- **health and finances run here**, on Cloud Run, each in its own project:
+  there's no shared environment to join. Their monitoring is Google's own, not obsview or the
   Azure alerts.
 - Every project's logs land in one log bucket in the observability project,
   with deploy events. gcp-observability reads them, and its scheduled
@@ -502,7 +503,8 @@ flowchart LR
 
 <details><summary>Speaker notes</summary>
 
-health left Azure in December 2026, and nothing of it remains there.
+health and finances left Azure in December 2026. Nothing of health remains
+there; finances' old app stays until the old subscription goes, as the rollback.
 
 </details>
 
