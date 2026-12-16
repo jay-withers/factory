@@ -19,15 +19,16 @@ tenant until github-repos is applied in the new one.
 
 None of this comes back from Terraform. Copy it out first:
 
-- **App data in storage accounts:** finances', career's and market-agent's
+- **App data in storage accounts:** career's and market-agent's
   accounts. Each one carries `prevent_destroy`. Market-agent's DuckDB
   database is a blob too. Use `azcopy` or download every blob in each
   account. There is no database server to dump: observability's obsview
   keeps no state.
 - **Key Vault secret values** for every app (`make secrets` lists the names
   per repo). The new vaults start empty.
-- **health's data is on Google Cloud** (`gymlog.json` and `chat.json` in
-  `jaywithers-health-dev-log`, secrets in Secret Manager). An Azure rebuild
+- **health's and finances' data is on Google Cloud** (`gymlog.json` and
+  `chat.json` in `jaywithers-health-dev-log`, `finances.json` in
+  `jaywithers-finances-dev-state`, secrets in Secret Manager). An Azure rebuild
   doesn't touch it.
 - **Anything in `.env` files** you only have on the old machine.
 
@@ -42,8 +43,8 @@ Azure and start fresh would try to create them again:
 Every other root manages only Azure resources, so it starts fresh. The Google
 roots keep their state in Google's bucket, which an Azure move doesn't touch.
 
-If the old tenant is already gone, finances' and career's documents
-(and health's) are still in Cloudflare R2 (`jw-app-backups`, see delivery.md's Backups), at
+If the old tenant is already gone, career's documents
+(and finances' and health's) are still in Cloudflare R2 (`jw-app-backups`, see delivery.md's Backups), at
 most a day old and encrypted to the owner's offline age key. Each app's README
 ("Backups") says how to restore one.
 
@@ -227,7 +228,7 @@ binds its custom domain.
 
 ### 8. Apps
 
-For each of repo-agent, finances, career, security-testing and
+For each of repo-agent, career, security-testing and
 market-agent (the order doesn't matter between them):
 
 1. The first apply. Run it locally (`make apply`) for security-testing
@@ -237,12 +238,12 @@ market-agent (the order doesn't matter between them):
    jobs on the placeholder image. An app with a custom domain needs step 7
    applied first, or Azure refuses the hostname.
 2. `make secrets`, and set the values saved before the move. For
-   finances and career that includes the R2 token's two halves, and a **new**
+   career that includes the R2 token's two halves, and a **new**
    drill key generated straight into the vault (`make secrets` prints the
    command); the old drill key isn't needed, since the owner's key decrypts
    every copy.
-3. Restore data: finances and career blobs into their new storage
-   accounts (from the copies taken before the move, or from R2), and
+3. Restore data: career's blobs into its new storage
+   account (from the copies taken before the move, or from R2), and
    market-agent's database into its new server.
 4. Run `cd-publish` with the latest release tag to replace the placeholder.
    The smoke test proves it.
@@ -278,7 +279,7 @@ gcp-landingzone's README "Manual steps", in order:
 6. `foundation`: run gcp-landingzone's cd-terraform. It needs github-repos'
    `apply` environment for gcp-landingzone (Azure step 6).
 
-Apps on GCP (health, gcp-observability) need bootstrap first, for their
+Apps on GCP (health, finances, gcp-observability) need bootstrap first, for their
 project, deploy identity and state prefix, and foundation before their first
 apply, for the ghcr.io proxy. Then follow each one's README "First-time
 setup". Domain mappings are made by hand, and gcp-observability's security and
@@ -296,7 +297,7 @@ delivery feeds need its GitHub App.
 | `container_apps_default_domain`, `custom_domain_verification_id` | cloudflare `environments/dev.tfvars` | New Container Apps environment |
 | Organization ID `668995077740`, billing account `01B172-6360A2-5D15E2` | gcp-landingzone `bootstrap/terraform.tfvars` | New Google organization or billing account |
 | Platform project number `729113118420` (in the Workload Identity provider's name) | github-repos `terraform.tfvars` (`pipeline_environments`' `gcp` blocks) | New platform project |
-| `jaywithers-platform`, `jaywithers-health-dev`, `jaywithers-observability-dev`, `jaywithers-tfstate` | gcp-landingzone `bootstrap/terraform.tfvars` and `foundation/terraform.tfvars`, the bucket also in `bootstrap/versions.tf`'s and `foundation/versions.tf`'s backend blocks (and the gcloud steps in its README); the platform project's, health's and observability's service accounts, and the events project, also in github-repos `terraform.tfvars` (`pipeline_environments`) | Never reusable once deleted: a new organization needs new IDs |
+| `jaywithers-platform`, `jaywithers-health-dev`, `jaywithers-finances-dev`, `jaywithers-observability-dev`, `jaywithers-tfstate` | gcp-landingzone `bootstrap/terraform.tfvars` and `foundation/terraform.tfvars`, the bucket also in `bootstrap/versions.tf`'s and `foundation/versions.tf`'s backend blocks (and the gcloud steps in its README); the platform project's, health's, finances' and observability's service accounts, and the events project, also in github-repos `terraform.tfvars` (`pipeline_environments`) | Never reusable once deleted: a new organization needs new IDs |
 | `monthly_budget = 10` | azure-landingzone `governance/terraform.tfvars`; observability's obsview `BUDGET` setting (default 150) | A subscription without the Visual Studio credit: set what you'd pay, since nothing stops spend there |
 
 These don't change:
