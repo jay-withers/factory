@@ -500,7 +500,11 @@ GitHub environment. It sets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and
   (the resources already carrying `prevent_destroy`: career's and
   market-agent's storage accounts) has a `CanNotDelete`
   `azurerm_management_lock` beside it, as bootstrap's state accounts do.
-  Rule: a new `prevent_destroy` store gets a lock too. Whole
+  Rule: a new `prevent_destroy` store gets a lock too. career's and
+  security-testing's Key Vaults are locked as well, since a re-run of
+  an old cd-terraform deleted career's on 2026-12-16. **Never use *Re-run* on
+  cd-terraform:** it applies the old commit, undoing every change since. Start
+  a new run instead. Whole
   resource groups are deliberately **not** locked: a group lock covers every
   resource inside, so every destroy or replace in CD would fail. To remove a
   lock, run github-repos' **manual-remove-lock** by hand (it runs in `apply`
@@ -508,7 +512,7 @@ GitHub environment. It sets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and
   `locks/delete`; only for groups in `deploy_resource_groups`; dry run by
   default), then drop the resource. Otherwise the next plan recreates it.
   While a lock stands, deleting anything inside the resource through ARM fails
-  too (blob containers, databases).
+  too (blob containers, databases, role assignments scoped to it).
 - **Stuck state lock:** every repo with `cd-terraform` has
   **manual-terraform-unlock** (workflows' `terraform-unlock.yml`, v1.23.0+).
   Run it by hand with the lock ID from "Error acquiring the state lock". It
