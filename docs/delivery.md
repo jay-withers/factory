@@ -501,8 +501,10 @@ GitHub environment. It sets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and
   market-agent's storage accounts) has a `CanNotDelete`
   `azurerm_management_lock` beside it, as bootstrap's state accounts do.
   Rule: a new `prevent_destroy` store gets a lock too. career's and
-  security-testing's Key Vaults are locked as well, since career's was deleted
-  by something unidentified on 2026-12-16 and the app couldn't start. Whole
+  security-testing's Key Vaults are locked as well, since a re-run of
+  an old cd-terraform deleted career's on 2026-12-16. **Never use *Re-run* on
+  cd-terraform:** it applies the old commit, undoing every change since. Start
+  a new run instead. Whole
   resource groups are deliberately **not** locked: a group lock covers every
   resource inside, so every destroy or replace in CD would fail. To remove a
   lock, run github-repos' **manual-remove-lock** by hand (it runs in `apply`
