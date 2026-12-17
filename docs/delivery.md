@@ -504,7 +504,8 @@ GitHub environment. It sets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and
   security-testing's Key Vaults are locked as well, since a re-run of
   an old cd-terraform deleted career's on 2026-12-16. **Never use *Re-run* on
   cd-terraform:** it applies the old commit, undoing every change since. Start
-  a new run instead. Whole
+  a new run instead. workflows v1.46.0+ refuses it, but not for a run
+  made before its repo took that version. Whole
   resource groups are deliberately **not** locked: a group lock covers every
   resource inside, so every destroy or replace in CD would fail. To remove a
   lock, run github-repos' **manual-remove-lock** by hand (it runs in `apply`
