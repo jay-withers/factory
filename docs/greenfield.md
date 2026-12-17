@@ -285,6 +285,12 @@ apply, for the ghcr.io proxy. Then follow each one's README "First-time
 setup". Domain mappings are made by hand, and gcp-observability's security and
 delivery feeds need its GitHub App.
 
+### AWS
+
+A separate account again. Follow aws-landingzone's README "First apply", by
+hand. Then github-repos sets the role it outputs on repo-agent's `dev`
+environment, and repo-agent's README covers the rest.
+
 ## Values tied to the old tenant
 
 | Value | Where | Changes when |
@@ -298,6 +304,8 @@ delivery feeds need its GitHub App.
 | Organization ID `668995077740`, billing account `01B172-6360A2-5D15E2` | gcp-landingzone `bootstrap/terraform.tfvars` | New Google organization or billing account |
 | Platform project number `729113118420` (in the Workload Identity provider's name) | github-repos `terraform.tfvars` (`pipeline_environments`' `gcp` blocks) | New platform project |
 | `jaywithers-platform`, `jaywithers-health-dev`, `jaywithers-finances-dev`, `jaywithers-observability-dev`, `jaywithers-tfstate` | gcp-landingzone `bootstrap/terraform.tfvars` and `foundation/terraform.tfvars`, the bucket also in `bootstrap/versions.tf`'s and `foundation/versions.tf`'s backend blocks (and the gcloud steps in its README); the platform project's, health's, finances' and observability's service accounts, and the events project, also in github-repos `terraform.tfvars` (`pipeline_environments`) | Never reusable once deleted: a new organization needs new IDs |
+| AWS account `346899848944` | aws-landingzone `environments/dev.tfvars` | New AWS account |
+| S3 bucket `jaywithers-tfstate` (globally unique) | aws-landingzone `environments/dev.tfvars`, `versions.tf` and `Makefile`, repo-agent `backends/dev.hcl` once it moves | New AWS account, while the old bucket exists |
 | `monthly_budget = 10` | azure-landingzone `governance/terraform.tfvars`; observability's obsview `BUDGET` setting (default 150) | A subscription without the Visual Studio credit: set what you'd pay, since nothing stops spend there |
 
 These don't change:
