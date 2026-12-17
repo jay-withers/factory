@@ -1,6 +1,6 @@
 # Move finances to Google Cloud
 
-**Status:** in progress
+**Status:** done 2026-12-17
 **Owner of decisions:** the user.
 
 ## Why
@@ -50,8 +50,8 @@ None.
 | 3 | finances | Port the app: store and settings to Cloud Storage and Secret Manager, telemetry to Cloud Logging, the CLI, a migration script, Terraform (Cloud Run service and jobs, Scheduler, secrets, domain), workflows, docs | works, none lost | [#344](https://github.com/jay-withers/finances/pull/344) | done |
 | 4 | gcp-observability | Add finances to `feed_repos` | on the dashboards | [#12](https://github.com/jay-withers/gcp-observability/pull/12) | done |
 | 5 | the user, then cloudflare | The user runs the migration script, then `make bind-domain`-style mapping for the domain. cloudflare points `finances` at `ghs.googlehosted.com` | cut over | [#60](https://github.com/jay-withers/cloudflare/pull/60) | done 2026-12-16 |
-| 6 | github-repos, azure-container-apps, observability | Retire finances' Azure identity, group, state and tenant entry, and its obsview row | nothing old | | |
-| 7 | factory | Update delivery.md, architecture.md, greenfield.md and the catalogue wording | docs true | this PR | done, bar what step 6 changes |
+| 6 | github-repos, azure-container-apps, observability | Retire finances' Azure identity, group, state and tenant entry, and its obsview row | nothing old | [github-repos#204](https://github.com/jay-withers/github-repos/pull/204), [observability#212](https://github.com/jay-withers/observability/pull/212), [security-testing#189](https://github.com/jay-withers/security-testing/pull/189) | done. The old app goes with the old subscription |
+| 7 | factory | Update delivery.md, architecture.md, greenfield.md and the catalogue wording | docs true | [#140](https://github.com/jay-withers/factory/pull/140) | done |
 
 ## Risks and rollback
 
