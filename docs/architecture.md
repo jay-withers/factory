@@ -44,6 +44,7 @@ flowchart LR
   subgraph found["Foundations"]
     azure-landingzone["azure-landingzone"]
     gcp-landingzone["gcp-landingzone"]
+    aws-landingzone["aws-landingzone"]
     github-repos["github-repos"]
     cloudflare["cloudflare"]
   end
@@ -83,6 +84,7 @@ flowchart LR
   gcp-landingzone --> health
   gcp-landingzone --> finances
   gcp-landingzone --> gcp-observability
+  aws-landingzone -. "repo-agent is moving here" .-> repo-agent
   github-repos -. "settings, identities, state" .-> apps
   cloudflare -. "DNS for custom domains" .-> apps
   tool -. "consumed by" .-> apps
@@ -93,7 +95,8 @@ flowchart LR
 ```
 
 - health, finances and gcp-observability run on Google Cloud (slide 10);
-  the other apps run on Azure.
+  the other apps run on Azure. repo-agent is moving to AWS Lambda
+  ([plan](plans/aws-learning.md)), on aws-landingzone's foundations.
 - **Foundations** are applied first and change rarely. **Workloads** are the
   apps, each with its own Terraform, image and CD. **Shared tooling** is
   consumed by nearly every repo, so a change there reaches everywhere.

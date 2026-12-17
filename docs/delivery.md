@@ -85,6 +85,8 @@ Repos with this flow:
 - gcp-landingzone: infra on Google Cloud, one main-only `apply` environment
   and no PR plan, like azure-landingzone. `bootstrap` is always applied by
   hand; its later components use cd-terraform with `cloud: gcp`.
+- aws-landingzone: infra on AWS, applied by hand only (`make apply`, signed in
+  with `aws login`), so it has no `cd-terraform` and no pipeline identity.
 
 Some repos log in as identities a landing zone creates, not github-repos.
 github-repos' `pipeline_environments` creates their GitHub environments and
@@ -584,7 +586,18 @@ container) is federated only to its main-only `apply` environment.
   component in order, because the identity doesn't exist until bootstrap has
   run. After that, cd-terraform takes over.
 
-**gcp-landingzone applies the same way, on Google Cloud.** Its `bootstrap`
+**aws-landingzone is applied by hand only.** It creates GitHub's OIDC provider
+and one deploy role per repo, so far `repo-agent-deploy`, trusting only
+repo-agent's `environment:dev` subject.
+
+- The role can create other roles only with the `repoagent-boundary` policy on
+  them, can't edit itself, and can't delete the state table.
+- A new AWS service or runtime action in repo-agent needs aws-landingzone
+  changed and applied first.
+- Terraform state is in the S3 bucket `jaywithers-tfstate`, one prefix per
+  repo, with S3's own lock file. Google's state bucket has the same name.
+
+**gcp-landingzone applies the same way as azure-landingzone, on Google Cloud.** Its `bootstrap`
 creates `gcp-landingzone-apply@jaywithers-platform.iam.gserviceaccount.com`
 and binds it, through the `github` Workload Identity pool, to the main-only
 `apply` environment's subject alone.

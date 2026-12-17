@@ -187,6 +187,8 @@ Terraform's own version comes from `mise.toml`, like every tool.
   main-only `apply` environment with no PR plan. gcp-landingzone is laid out
   like azure-landingzone (a `bootstrap` component on a GCS backend) and is
   applied by hand, so it has `ci-terraform` but no `cd-terraform` yet.
+  aws-landingzone is one root on an S3 backend, applied by hand only, with no
+  `cd-terraform` on purpose.
 
 ## App repos (Container Apps)
 
