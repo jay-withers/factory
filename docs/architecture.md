@@ -218,11 +218,14 @@ not delete them.
 ```mermaid
 flowchart LR
   user(["browser"]) -- "career.jaywithers.uk" --> dns["Cloudflare DNS<br/>CNAME + asuid TXT<br/>(DNS only, not proxied)"]
+  claude(["claude.ai connector"]) -- "/mcp, bearer token" --> dns
   dns --> ca["container app<br/>managed certificate<br/>scale to zero"]
   subgraph image["image: dev-containers python-app base"]
     gate["appkit: security headers,<br/>passcode gate, secrets"]
+    mcp["appkit.mcp: bearer gate,<br/>read-only tools"]
     api["FastAPI app<br/>/healthz /readyz"]
     gate --> api
+    mcp --> api
   end
   ca --> image
   api -- "managed identity" --> blob[("blob storage<br/>documents")]
@@ -242,8 +245,13 @@ flowchart LR
   security-testing TypeScript on the ZAP image (with `node` copied out of
   dev-containers' `node-app`), so neither uses appkit or python-app.
 - **appkit** is the shared library: security headers, the passcode gate,
-  secret resolution, `selfcheck` and the backup job. A fix there reaches every
-  app on its next bump.
+  secret resolution, `selfcheck`, the backup job and `appkit.mcp`. A fix
+  there reaches every app on its next bump.
+- **Claude can read the apps.** health, finances, career, gcp-observability
+  and obsview each serve a read-only MCP server at `/mcp` for a claude.ai
+  connector. Each takes its own bearer token (`MCP-TOKEN`), never the
+  passcode, and the two never open each other's door. It is POST only, so
+  scale to zero still works. obsview ports appkit's gate to .NET.
 - No Entra sign-in for users, by decision: each public app keeps its own
   passcode gate.
 
@@ -495,9 +503,9 @@ flowchart LR
   with deploy events. gcp-observability reads them, and its scheduled
   workflows add costs, security findings and delivery. It uses nothing from
   Azure, so it works in an Azure outage.
-- health also serves a read-only MCP server at `/mcp`, so Claude can answer
-  training questions. It takes its own bearer token (`MCP-TOKEN` in Secret
-  Manager), not the passcode, and returns every stored record, medical
+- health, finances and gcp-observability each serve a read-only MCP server
+  at `/mcp` (slide 4), behind its own bearer token (`MCP-TOKEN` in Secret
+  Manager), not the passcode. health's returns every stored record, medical
   history and chat included.
 - The domain mapping is made by hand, because only an owner of the domain can
   create one.

@@ -59,13 +59,20 @@ PR ──► required checks ──► merge (you, or Renovate auto-merge)
 
 Repos with this flow:
 
-- repo-agent, career, security-testing: app + infra.
-- health, finances: app + infra on Google Cloud, deploying to Cloud Run. health's `/mcp`
-  takes its own token (`MCP-TOKEN`), set by hand like its other secrets.
+- repo-agent, career, security-testing: app + infra. career's `/mcp` takes
+  its own token (`MCP-TOKEN` in its Key Vault), set by hand like its other
+  secrets.
+- health, finances, gcp-observability: app + infra on Google Cloud, deploying
+  to Cloud Run. Each one's `/mcp` takes its own token (`MCP-TOKEN`). Terraform
+  creates the secret and its accessor grant, and the user stores the value by
+  hand, like the other secrets. Until a value is stored, `/mcp` answers 404,
+  and the rest of the app is unaffected.
 - observability: obsview (its dashboards app, which replaced Grafana), app +
   infra. Its `make deploy` sets the whole env with `--replace-env-vars`, so a
   container app secret leaves its env (deploy) before Terraform removes it
-  (apply).
+  (apply). Its `/mcp` token is a Terraform `random_password` held as the
+  container app secret `mcp-token`. `make deploy` stops until that output
+  exists, so apply the Terraform that adds it before running `cd-publish`.
 - market-agent: app + infra. An apply that recreates its dashboard
   certificate on `cae-platform-dev` runs locally.
 - azure-container-apps: infra.
