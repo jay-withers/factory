@@ -65,8 +65,8 @@ Repos with this flow:
 - health, finances, gcp-observability: app + infra on Google Cloud, deploying
   to Cloud Run. Each one's `/mcp` takes its own token (`MCP-TOKEN`). Terraform
   creates the secret and its accessor grant, and the user stores the value by
-  hand, like the other secrets. Until a value is stored, `/mcp` answers 404,
-  and the rest of the app is unaffected.
+  hand, like the other secrets. `/mcp` answers 503 before the apply and 404
+  until a value is stored. The rest of the app is unaffected either way.
 - observability: obsview (its dashboards app, which replaced Grafana), app +
   infra. Its `make deploy` sets the whole env with `--replace-env-vars`, so a
   container app secret leaves its env (deploy) before Terraform removes it
