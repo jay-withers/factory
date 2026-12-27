@@ -54,6 +54,10 @@ covering what it can't see still email.
 - **Keep health and finances' `service_crashed`**: Cloud Run logs some
   crash lines below ERROR, which gcp-observability's `errors` tool doesn't
   read.
+- **Repeated 4xx responses are an accepted loss.** The removed `app_error`
+  rule fired on repeated 4xx as well as 5xx; obsview's MCP tools show only
+  5xx and error lines, so a path that keeps returning 403, 404 or 422 now
+  goes unreported.
 - **The task gets only the two observability connectors**, trimmed after
   creation, since the server attaches every account connector by default.
 
@@ -66,13 +70,13 @@ None.
 | # | Repo | Change | Criteria it delivers | PR | Status |
 | --- | --- | --- | --- | --- | --- |
 | 0 | (claude.ai) | Create the scheduled task, test run | 1–3 | trig_016SJPBf3gVrYa1ynUuv6FxT, test run opened #148 | done |
-| 1 | factory | This plan | | | |
-| 2 | azure-container-apps | Remove `workload_crashed`, `app_error`, `ops_event_bad`, `ops_events_silent` | 4, 5 | | |
-| 3 | security-testing | Remove the `findings` alert | 4 | | |
-| 4 | health | Remove `job_failed` | 4, 5 | | |
-| 5 | finances | Remove `job_failed` | 4, 5 | | |
-| 6 | observability | Docs naming the removed platform alerts | 4 | | |
-| 7 | factory | delivery.md and the architecture deck | 4 | | |
+| 1 | factory | This plan | | #149 | done |
+| 2 | azure-container-apps | Remove `workload_crashed`, `app_error`, `ops_event_bad`, `ops_events_silent` | 4, 5 | azure-container-apps#128 | merged, apply pending |
+| 3 | security-testing | Remove the `findings` alert | 4 | security-testing#214 | merged, apply pending |
+| 4 | health | Remove `job_failed` | 4, 5 | health#445 | merged, apply pending |
+| 5 | finances | Remove `job_failed` | 4, 5 | finances#378 | merged, apply pending |
+| 6 | observability, career, workflows, github-repos | Docs naming the removed alerts | 4 | | in review |
+| 7 | factory | delivery.md and the architecture deck | 4 | | in review |
 
 Steps 2–5 each open a `terraform-pending` issue. Applying them is the
 user's step, and can wait until the check has run for a few mornings.
