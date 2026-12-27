@@ -181,8 +181,9 @@ key, compared byte for byte and parsed, so every run proves its copy restores.
 `daily/<app>/<timestamp>/` is kept 30 days and `monthly/<app>/<yyyy-mm>/` a
 year, by R2 lifecycle rules in the cloudflare repo; nothing in the apps deletes.
 
-- **A failed run** is a failed job, so the platform's job-failure alert fires
-  (their own Google Cloud alerts, for health and finances).
+- **A failed run** is a failed job, which obsview or gcp-observability shows
+  and the daily estate check reports. For health and finances, the
+  missing-backup alert also emails once 25 hours pass without a verified copy.
   Its log names each problem as `backup: FAIL ...`.
 - **Each app needs three secrets (Key Vault or Secret Manager) before the first release with the
   job deploys:** `R2-ACCESS-KEY-ID`, `R2-SECRET-ACCESS-KEY` (one R2 token,
@@ -224,8 +225,8 @@ reading as a failed deploy.
     never opens a `terraform-pending` issue; a drifted root is a green run.
     From v1.24.0, a plan with changes while the root's `terraform-pending`
     issue is open records `pending`, not `drifted`: a merged change waiting
-    for its apply (terraform-root-aks while #94 waits). The alert ignores
-    it, since the issue has already emailed.
+    for its apply (terraform-root-aks while #94 waits). obsview and the
+    daily estate check don't count it, since the issue has already emailed.
   - **expiry**, nightly from observability: TLS on every custom domain.
   - **heartbeat**, daily from observability: one per Container Apps job,
     cadence learned from 30 days of system logs, so adding a job needs no
@@ -271,9 +272,9 @@ reading as a failed deploy.
   alerts as the same GitHub App, and readers take the newest finished run,
   as above. obsview's Delivery view joins it with `Deployments_CL`, so an
   app's change counts as shipped once a successful deploy includes it.
-- **Two platform alerts read `OpsEvents_CL`** (azure-container-apps): `ops_event_bad` on
-  the latest bad row per check, and `ops_events_silent` when the table is
-  quiet for two days, which catches a dead emitter. Two days because every
+- **obsview reads `OpsEvents_CL`** as checks: the latest row per check, and
+  the checks that have gone quiet for two days, which catches a dead
+  emitter. The daily estate check reads both. Two days because every
   emitter is daily and **GitHub starts scheduled runs 5–8 hours late**
   (November 2026, every repo), and drops most hourly ones: nothing here
   should need a schedule to fire on time, or more than daily. A repo whose identity
@@ -281,8 +282,8 @@ reading as a failed deploy.
 - **obsview** ([observability](https://github.com/jay-withers/observability)),
   which replaced Grafana, reads all five tables. Its Deployments view is
   the queryable form of this history.
-- **Spend has three alarms, none of which stops anything:** the platform's
-  `ops_event_bad` on a `running` session row, azure-landingzone governance's
+- **Spend has three alarms, none of which stops anything:** a `running`
+  session row, which the daily estate check reports, azure-landingzone governance's
   Cost Management anomaly alert (a day well outside the pattern), and its
   subscription budget (50/80/100% actual, 100% forecast). The budget is $150,
   the Visual Studio credit, whose spending limit is the only hard stop today.
@@ -355,6 +356,21 @@ freezing CVE fixes.
 
 repo-agent reads these issues through its GitHub App's **Issues: read**
 permission; without it the delivery checks stay silent.
+
+**Problems in the running estate arrive once a day.** The **daily estate
+check**, a Claude cloud scheduled task (08:00 Europe/London, managed at
+claude.ai/code/routines), reads obsview and gcp-observability over MCP: checks
+and gone-quiet emitters, crashes and failed runs, errors, deploys, SLOs,
+security findings and spend. When something needs you, it comments on the
+open factory issue labelled **`estate-check`** (opening one if none is
+open), and it closes that issue on an all-clear day. Every repo is public, so
+the issue names only the app and the kind of problem; the detail is in the
+private run. It replaced the Azure Monitor and Cloud Monitoring alerts it can
+see ([the plan](plans/daily-estate-check.md)). The alerts on what it can't
+see still email: the landing zone's security and service-health alerts, the
+Log Analytics cap alerts, every budget, and health and finances' crash and
+missing-backup alerts. If no comment or close appears for days, the check
+itself has stopped.
 
 **A hung job fails, and still tells you.** Every job in the shared workflows
 has a `timeout-minutes` (workflows v1.40.0+), and callers set one on every

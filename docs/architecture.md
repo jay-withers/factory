@@ -170,7 +170,7 @@ flowchart LR
     cae["cae-platform-dev<br/>Container Apps environment<br/>(consumption only, free at idle)"]
     law["Log Analytics workspace<br/>+ Application Insights"]
     dcr["dcr-platform-events-dev<br/>Deployments_CL, OpsEvents_CL,<br/>Costs_CL, Vulnerabilities_CL,<br/>Delivery_CL"]
-    alerts["Azure Monitor alerts<br/>crash, HTTP errors, job failure,<br/>log quota, ops events, budget"]
+    alerts["Azure Monitor alerts<br/>log quota, budget"]
     cae --> law
     dcr --> law
     law --> alerts
@@ -203,7 +203,8 @@ is its own resource group. Deleting an app never touches the platform, and
 the platform can't reach into an app's data.
 
 The trade-off is a shared Log Analytics daily cap. If one app floods it,
-ingestion stops for everyone, so the quota is alerted on.
+ingestion stops for everyone, so the quota is still alerted on: the daily
+estate check reads logs, so it can't report the cap that stops them.
 
 Stores of record (health, finances, career, market-agent storage) carry
 `prevent_destroy` and a `CanNotDelete` lock. Pipelines can create locks but
@@ -407,29 +408,36 @@ flowchart LR
   vcl --> obs
   shipped["GitHub: features and fixes shipped,<br/>vulnerabilities fixed, daily"] --> dvl[("Delivery_CL")]
   dvl --> obs
-  ocl --> mon["Azure Monitor alerts"]
-  mon --> mail(["email"])
+  obs -- "MCP, daily 08:00" --> chk["Claude: daily estate check"]
+  obsg["gcp-observability"] -- "MCP" --> chk
+  chk --> eci["GitHub issue: estate-check"]
+  eci --> mail(["email"])
   issues["GitHub issues: terraform-pending,<br/>deploy-pending, deploy-failed, build-failed"] --> mail
   ra["repo-agent: weekly digest<br/>(issues, stuck Renovate PRs, findings)"] --> mail
   st["security-testing: scheduled DAST"] --> mail
   st -. "scan results (console logs)" .-> obs
 ```
 
-- **Alerts live in Azure Monitor**, so nothing depends on the dashboard being
-  awake. obsview is for reading: deploys, health, jobs, spend, what
+- **A daily estate check reports problems**: a Claude scheduled task reads
+  obsview and gcp-observability over MCP at 08:00 and comments on one
+  `estate-check` issue in factory (app and kind only, since the repo is
+  public), closing it on an all-clear day. It replaced the alerts it can see;
+  the ones on what it can't (log cap, budgets, landing-zone security, GCP
+  crash and missing backup) still email. obsview is for reading: deploys, health, jobs, spend, what
   shipped and how long fixes took, and security findings (CVEs, code scanning,
   Dependabot, checkov waivers, ZAP).
 - **Anything waiting for you is a GitHub issue.** Opening it emails you, and
   repo-agent's Sunday digest lists everything still open.
-- **health and finances aren't here.** Their alerts are Google Cloud's own, by email, and
-  obsview doesn't show them. gcp-observability does, from Google alone.
-- **A silent emitter is an alert too:** if `OpsEvents_CL` is quiet for two
-  days, that fires.
+- **health and finances aren't in obsview.** gcp-observability shows them,
+  from Google alone, and the daily check reads both.
+- **A silent emitter is reported too:** obsview lists checks quiet for two
+  days.
 
 <details><summary>Speaker notes</summary>
 
-Three channels, on purpose. Alerts for "something is broken now". Issues for
-"something is waiting for you". The digest for "here's what drifted this
+Three channels, on purpose. The morning estate check for "something is
+broken", plus a few alerts for what it can't see. Issues for "something is
+waiting for you". The digest for "here's what drifted this
 week", including any Renovate PR stuck for five days.
 
 Spend has three alarms (a running billable session, a cost anomaly, the
@@ -460,7 +468,8 @@ flowchart LR
 - Off Azure entirely, in R2, which the `cloudflare` repo manages. Retention is
   R2 lifecycle rules, and nothing in the apps deletes.
 - **Every run proves its copy restores.** It reads the copy back, decrypts it
-  with the drill key and compares it. A failure fails the job, which alerts.
+  with the drill key and compares it. A failure fails the job, which the
+  daily estate check reports.
 - The owner's private key never goes to Azure, CI or a repo.
 
 <details><summary>Speaker notes</summary>
@@ -497,8 +506,8 @@ flowchart LR
   the part of Azure Policy: one region, no service-account keys, no public
   buckets.
 - **health and finances run here**, on Cloud Run, each in its own project:
-  there's no shared environment to join. Their monitoring is Google's own, not obsview or the
-  Azure alerts.
+  there's no shared environment to join. Their monitoring is gcp-observability plus
+  Google's own crash and missing-backup alerts, not obsview.
 - Every project's logs land in one log bucket in the observability project,
   with deploy events. gcp-observability reads them, and its scheduled
   workflows add costs, security findings and delivery. It uses nothing from
