@@ -10,7 +10,9 @@ cd "$dir"
 top="$(git rev-parse --show-toplevel)"
 cd "$top"
 
-has_target() { make -n "$1" >/dev/null 2>&1; }
+# Not `make -n`, which still runs a recipe line naming $(MAKE): a failing test there read as
+# "no target", so verify skipped the tests and passed.
+has_target() { grep -qE "^$1:" <<<"$(make -pRrq : 2>/dev/null)"; }
 
 # The sandbox blocks Unix sockets, which Terraform providers and tflint plugins need. A
 # Terraform-only repo stops here; elsewhere those hooks are skipped and CI still runs them.
