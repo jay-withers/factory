@@ -47,7 +47,7 @@ can call privately, as itself, with no key.
 | # | Repo | Change | Criteria it delivers | PR | Status |
 | --- | --- | --- | --- | --- | --- |
 | 1 | health, gcp-landingzone | Gemini in health's own project | health | [health#454](https://github.com/jay-withers/health/pull/454), [gcp-landingzone#34](https://github.com/jay-withers/gcp-landingzone/pull/34) | done |
-| 2 | gcp-landingzone | Remove the unused shared project's code | | | |
+| 2 | gcp-landingzone | Remove the unused shared project's code | | [gcp-landingzone#37](https://github.com/jay-withers/gcp-landingzone/pull/37) | done |
 | 3 | career | An Azure AI resource, and the app calling it as itself | career | | |
 | 4 | aws-landingzone | Let repo-agent's role call the chosen models | repo-agent | | |
 | 5 | repo-agent | Bedrock instead of DeepSeek | repo-agent | | |
