@@ -422,7 +422,8 @@ locked until `manual-terraform-unlock` releases it.
 | Terraform: Checkov + tflint | pre-commit, locally and in CI | Yes (`pre-commit / Pre-commit`) |
 | Container images: Trivy | shared `docker.yml`, every build, and daily on main | PRs on fixable CRITICAL/HIGH (`container-build`); never a publish. A failing daily build opens a `build-failed` issue |
 | Image Python vs `mise.toml` | shared `docker.yml` (v1.35.0+), every non-push build, and daily on main | PRs on a major.minor mismatch (`container-build`). A failing daily build opens a `build-failed` issue |
-| Code: CodeQL | `ci-codeql`: each app's code (`python`, `javascript-typescript`, or `go`, autobuilt with mise's Go in workflows v1.38.0+) and every repo's workflows (`actions`) | No; alerts in the Security tab |
+| Code: CodeQL | `ci-codeql`: each app's code (`python`, `javascript-typescript`, or `go`, autobuilt with mise's Go in workflows v1.38.0+) and every repo's workflows (`actions`) | PRs that add a high or critical security alert, or an error (github-repos `code_scanning`); the rest are alerts in the Security tab |
+| Workflows: zizmor | pre-commit in workflows and dev-containers, where the workflow logic lives | Yes (`pre-commit / Pre-commit`) |
 | Secrets: gitleaks | pre-commit | Locally, and in CI |
 | Secrets: GitHub secret scanning + push protection | every repo (github-repos `repo_defaults`) | Pushes containing a known secret |
 | Image provenance + SBOM | shared `docker.yml` attests every pushed image (v1.22.0+) | Deploys: `container-apps-deploy.yml` refuses an unattested tag when `verify-images` is set |
