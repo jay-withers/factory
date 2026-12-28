@@ -492,7 +492,7 @@ offline key only means restoring with the drill key instead.
 ```mermaid
 flowchart LR
   subgraph org["GCP organization (Cloud Identity on jaywithers.uk)"]
-    boot["gcp-landingzone bootstrap<br/>projects, org policy, state bucket,<br/>Workload Identity pool, budget<br/>(by hand)"]
+    boot["gcp-landingzone bootstrap<br/>projects, org policy, state bucket,<br/>Workload Identity pools, budget<br/>(by hand)"]
     found["foundation components<br/>Artifact Registry proxy for ghcr.io<br/>(cd-terraform, cloud: gcp)"]
     run["Cloud Run, europe-west1<br/>health, finances: service, jobs, secrets, data bucket"]
     logs[("estate log bucket<br/>logs, deploy events and feeds")]
@@ -521,8 +521,10 @@ flowchart LR
   at `/mcp` (slide 4), behind its own bearer token (`MCP-TOKEN` in Secret
   Manager), not the passcode. health's returns every stored record, medical
   history and chat included.
-- health's insight and Chat call Gemini on Vertex AI at its EU endpoint, as the
-  app's own service account. bootstrap grants it that one permission.
+- **AI is shared.** `jaywithers-ai` is the one project where apps call Gemini,
+  at its EU endpoint, each as its own identity with that one permission: health
+  first, then repo-agent from AWS. It holds no data. health's insight and Chat
+  call Gemini in health's own project until it moves over.
 - The domain mapping is made by hand, because only an owner of the domain can
   create one.
 - Same trust model as slide 6: bootstrap is applied by a person, and pipelines

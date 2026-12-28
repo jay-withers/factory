@@ -13,8 +13,8 @@ spend in one place, and no API keys.
 ## Outcome
 
 - Given health, career or repo-agent, when it calls a model, then the call goes
-  to Gemini's EU endpoint in the `jaywithers-platform` Google project.
-- Given one of those apps, when its identity is used in the platform project,
+  to Gemini's EU endpoint in the `jaywithers-ai` Google project.
+- Given one of those apps, when its identity is used in the ai project,
   then it can call models and do nothing else.
 - Given a Python app, when its model or provider changes, then the change is in
   appkit.
@@ -28,8 +28,10 @@ spend in one place, and no API keys.
 
 ## Decisions
 
-- **The platform project, not a new one** (user, 2026-12-28). A separate project
-  adds isolation that calls costing cents don't need.
+- **Its own project, `jaywithers-ai`, holding no data** (user, 2026-12-28). The
+  platform project was chosen first, then turned down: a model call can name a
+  file in its own project, and Google may read it as itself, so an app could
+  have reached every app's Terraform state.
 - **Gemini 3.5 Flash-Lite.** Google lists Gemma for US processing only, so
   open weights lost to EU processing.
 - **Keyless.** Google trusts each app's own identity: a service account on
@@ -47,9 +49,9 @@ spend in one place, and no API keys.
 
 | # | Repo | Change | Criteria it delivers | PR | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1 | gcp-landingzone | Vertex AI, the caller role and the AWS pool in the platform project; the user applies bootstrap | Calls models and nothing else | | |
-| 2 | appkit | `appkit.ai`, from health's client | Change is in appkit | | |
-| 3 | health | Use `appkit.ai` and the platform project | health | | |
+| 1 | gcp-landingzone | The ai project, its caller role and the AWS pool; the user applies bootstrap | Calls models and nothing else | [#36](https://github.com/jay-withers/gcp-landingzone/pull/36) | merged, waiting for the apply |
+| 2 | appkit | `appkit.ai`, from health's client | Change is in appkit | [#49](https://github.com/jay-withers/appkit/pull/49) | merged |
+| 3 | health | Use `appkit.ai` and the ai project | health | | |
 | 4 | repo-agent | Gemini through the AWS pool, off DeepSeek | repo-agent | | |
 | 5 | gcp-landingzone | Azure pool for career; the user applies bootstrap | Calls models and nothing else | | |
 | 6 | career | Use `appkit.ai`, off DeepSeek | career | | |
@@ -60,7 +62,7 @@ spend in one place, and no API keys.
 - **Google may refuse a federated identity on Vertex AI.** Its docs don't say
   either way. Step 4 finds out; the fallback is a service account the AWS role
   may impersonate.
-- **A fault in the platform project stops AI in every app.** Everything else in
+- **A fault in the ai project stops AI in every app.** Everything else in
   each app keeps working.
 - **Rollback:** until step 7, reverting an app's PR puts it back on what it used
   before.
