@@ -283,7 +283,9 @@ Apps on GCP (health, finances, gcp-observability) need bootstrap first, for thei
 project, deploy identity and state prefix, and foundation before their first
 apply, for the ghcr.io proxy. Then follow each one's README "First-time
 setup". Domain mappings are made by hand, and gcp-observability's security and
-delivery feeds need its GitHub App.
+delivery feeds need its GitHub App. After health's and gcp-observability's first
+apply, apply bootstrap again: its grants to their runtime accounts fail until
+those accounts exist.
 
 ### AWS
 
