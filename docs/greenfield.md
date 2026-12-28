@@ -95,7 +95,9 @@ resources.
 2. `make apply C=bootstrap`. It creates both state accounts (names seeded
    from the subscription ID, so they're new) and the landing zone's apply
    identity. Its provider block also registers the resource providers the
-   platform needs (`Microsoft.App` and the monitoring ones).
+   platform needs (`Microsoft.App` and the monitoring ones). career's
+   `Microsoft.CognitiveServices` comes from azurerm v4's default list, so add
+   it there before that repo moves to v5, whose default registers nothing.
 3. Put the new account names in the backend literals: the four
    `terraform/<component>/backend.tf` files (the platform account), and
    terraform-root-aks' `terraform/backends/dev.hcl` (the landing zone

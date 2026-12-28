@@ -32,12 +32,17 @@ can call privately, as itself, with no key.
   health gained nothing from it, and the others would have needed cross-cloud
   sign-in.
 - **health: Gemini 3.5 Flash-Lite.** Google lists Gemma for US processing only.
+- **career: `gpt-5.4-nano` in North Europe**, on the EU-only `DataZoneStandard`
+  type. Azure refused the account in West Europe (not accepting new customers),
+  the only other region the location policy allows, so newer small models such
+  as `gpt-6-luna` are out of reach. Microsoft's MAI-Thinking-1 is listed at a
+  higher price, with no EU-only option. Azure retires `gpt-5.4-nano` on
+  2027-09-21.
+- **`appkit.ai` goes.** career's client speaks another API, so health would be
+  its only user, and health has its own.
 
 ## Open questions
 
-- **career's model.** Which small models Azure offers from North or West Europe
-  with EU-only processing, and their price. Microsoft's region table wasn't
-  readable. Settled in step 3.
 - **repo-agent's model.** Nova Micro and Nova Lite run in London itself.
   Claude Haiku 5.5 does too, but is billed through AWS Marketplace. Settled in
   step 5 by trying them on a sample digest.
@@ -48,17 +53,15 @@ can call privately, as itself, with no key.
 | --- | --- | --- | --- | --- | --- |
 | 1 | health, gcp-landingzone | Gemini in health's own project | health | [health#454](https://github.com/jay-withers/health/pull/454), [gcp-landingzone#34](https://github.com/jay-withers/gcp-landingzone/pull/34) | done |
 | 2 | gcp-landingzone | Remove the unused shared project's code | | [gcp-landingzone#37](https://github.com/jay-withers/gcp-landingzone/pull/37) | done |
-| 3 | career | An Azure AI resource, and the app calling it as itself | career | | |
+| 3 | career | An Azure AI resource, and the app calling it as itself | career | [career#351](https://github.com/jay-withers/career/pull/351), [career#356](https://github.com/jay-withers/career/pull/356), [career#357](https://github.com/jay-withers/career/pull/357) | merged, first real reply not yet seen |
 | 4 | aws-landingzone | Let repo-agent's role call the chosen models | repo-agent | | |
 | 5 | repo-agent | Bedrock instead of DeepSeek | repo-agent | | |
 | 6 | health, career, repo-agent | Remove the DeepSeek keys | No DeepSeek key | | |
-
-`appkit.ai` (appkit v0.12.0) came from the shared design. It takes the project
-as an argument, so health can adopt it. With health its only user, whether to
-keep it is decided in step 3, when career's client is written.
+| 7 | appkit | Remove the unused `appkit.ai` | | | |
 
 ## Risks and rollback
 
 - **A different model writes differently.** Each app's output is compared on
-  sample data before it switches.
+  sample data before it switches. career's wasn't: only the app may call its
+  model, so the first refresh after release is the test.
 - **Rollback:** until step 6, reverting an app's PR puts it back on DeepSeek.
