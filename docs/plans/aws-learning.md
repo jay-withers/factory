@@ -72,7 +72,7 @@ None.
 | 5 | github-repos | repo-agent's `dev` environment gets its AWS role and region. The user applies | no stored keys | github-repos#209 | done 2026-12-17 |
 | 6 | repo-agent | Parameter Store and DynamoDB in place of Key Vault and Blob, a Lambda entry point, a failed state save fails the run; Terraform for the function, 15-minute timeout, schedule, table and failure email; a zip deploy in `cd-publish`; docs. Replaces repo-agent#240 | scheduled run, failure email | repo-agent#241 | done 2026-12-17 |
 | 7 | none (the user) | Run `cd-terraform`, set the secrets, load the saved state, run `cd-publish`, then one test run | scheduled run, known findings | | done 2026-12-28. The secrets were missed at first, so the 2026-12-27 scan failed |
-| 8 | github-repos, observability, factory | Retire repo-agent's Azure identity and its obsview entry; update [delivery.md](../delivery.md), [greenfield.md](../greenfield.md) and [repo-standard.md](../repo-standard.md) for AWS | no Azure left | | |
+| 8 | github-repos, observability, factory | Retire repo-agent's Azure identity and its obsview entry; update [delivery.md](../delivery.md), [greenfield.md](../greenfield.md) and [repo-standard.md](../repo-standard.md) for AWS | no Azure left | github-repos#216, observability#241, factory#155 | done 2026-12-28 |
 
 ## Risks and rollback
 
