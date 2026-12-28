@@ -238,20 +238,18 @@ required checks, a different language inside.
   golden files the Python wrote proving no visible change). In place of the
   Python files: `go.mod` + `go.sum`, `cmd/repoagent` and `internal/`, and
   `testdata/golden` pinning every visible output.
-  - Go and golangci-lint come from `mise.toml`, and CI, CodeQL and the image
+  - Go and golangci-lint come from `mise.toml`, and CI, CodeQL and the release
     all build with that Go (`GOTOOLCHAIN=local`).
   - `ci-go` calls workflows' `go.yml` from a job named `test`, so it reports
     `test / Test`, with gofmt, vet, golangci-lint, `go mod tidy -diff`,
     `-race` and the same 90% floors. `ci-codeql` passes
     `languages: '["go", "actions"]'` (workflows v1.38.0+ autobuilds Go).
-  - **The image is not on dev-containers**: the official `golang` image at
-    exactly `mise.toml`'s `go` builds a static binary (`CGO_ENABLED=0`), and
-    `gcr.io/distroless/static-debian13` runs it as uid 10001. Both are
-    digest-pinned, and Renovate's `go` preset moves the builder in the same
-    "mise tools" PR as `mise.toml`'s `go`. There is no `"python"` image
-    field, because there is no Python in it.
-  - Logs keep the Python line format, so obsview's error grouping works the
-    same.
+  - **There is no image**: `make build` makes a static arm64 binary
+    (`CGO_ENABLED=0`) and zips it as `dist/repoagent.zip`, which `cd-publish`
+    attaches to the release and deploys to AWS Lambda (`provided.al2023`).
+    So it has no `Dockerfile` or `ci-container-build`, and Parameter Store
+    takes the place of Key Vault.
+  - Logs keep the Python line format.
 
   A second Go app is the point at which `internal/settings` (and probably
   `internal/fetch`) become a shared Go module, the Go counterpart of appkit.

@@ -59,7 +59,7 @@ most a day old and encrypted to the owner's offline age key. Each app's README
 5  azure-container-apps
 6  github-repos, full apply   ◄── cd-terraform works for every repo after this
 7  cloudflare
-8  apps: repo-agent, health, finances, career, security-testing, market-agent
+8  apps: health, finances, career, security-testing, market-agent
 9  observability
 10 terraform-root-aks (only when you want the cluster)
 ```
@@ -132,7 +132,7 @@ change it in one sweep before running the script. It appears in:
 - github-repos: `scripts/bootstrap-state.ps1`, `terraform/versions.tf`, and
   the `storage_account_name` default in `terraform/variables.tf`.
 - `terraform/backends/*.hcl` in azure-container-apps, cloudflare, market-agent,
-  repo-agent, finances, career, security-testing and observability.
+  career, security-testing and observability.
 
 ### 3. azure-landingzone components
 
@@ -228,8 +228,8 @@ binds its custom domain.
 
 ### 8. Apps
 
-For each of repo-agent, career, security-testing and
-market-agent (the order doesn't matter between them):
+For each of career, security-testing and market-agent (the order doesn't
+matter between them):
 
 1. The first apply. Run it locally (`make apply`) for security-testing
    (Reader on the subscription) and career (its certificate is in the
@@ -305,7 +305,7 @@ environment, and repo-agent's README covers the rest.
 | Platform project number `729113118420` (in the Workload Identity provider's name) | github-repos `terraform.tfvars` (`pipeline_environments`' `gcp` blocks) | New platform project |
 | `jaywithers-platform`, `jaywithers-health-dev`, `jaywithers-finances-dev`, `jaywithers-observability-dev`, `jaywithers-tfstate` | gcp-landingzone `bootstrap/terraform.tfvars` and `foundation/terraform.tfvars`, the bucket also in `bootstrap/versions.tf`'s and `foundation/versions.tf`'s backend blocks (and the gcloud steps in its README); the platform project's, health's, finances' and observability's service accounts, and the events project, also in github-repos `terraform.tfvars` (`pipeline_environments`) | Never reusable once deleted: a new organization needs new IDs |
 | AWS account `346899848944` | aws-landingzone `environments/dev.tfvars` | New AWS account |
-| S3 bucket `jaywithers-tfstate` (globally unique) | aws-landingzone `environments/dev.tfvars`, `versions.tf` and `Makefile`, repo-agent `backends/dev.hcl` once it moves | New AWS account, while the old bucket exists |
+| S3 bucket `jaywithers-tfstate` (globally unique) | aws-landingzone `environments/dev.tfvars`, `versions.tf` and `Makefile`, repo-agent `backends/dev.hcl` | New AWS account, while the old bucket exists |
 | `monthly_budget = 10` | azure-landingzone `governance/terraform.tfvars`; observability's obsview `BUDGET` setting (default 150) | A subscription without the Visual Studio credit: set what you'd pay, since nothing stops spend there |
 
 These don't change:
