@@ -692,10 +692,8 @@ and binds it, through the `github` Workload Identity pool, to the main-only
   and grants read on it to each app project's Cloud Run service agent, which
   pulls, and `<app>-deploy` account, since Cloud Run checks the deployer can
   read the image. Cloud Run can't pull from ghcr.io directly.
-- **Shared AI:** health and repo-agent may call Gemini in `jaywithers-ai`, each
-  as itself, with a role that does nothing else (`ai_callers` in bootstrap).
-  repo-agent's AWS role signs in through a second pool, `aws-account`, so
-  Google trusts that one role. Renaming the role ends its access.
+- **health calls Gemini as itself:** bootstrap grants its runtime account a role
+  that does nothing else, in health's own project.
 - **Domain mappings are made by hand,** once, by an owner of the domain in
   Search Console. The deploy account isn't one (Search Console wouldn't take
   it), and Terraform replaces an adopted mapping, so apps don't manage it.
