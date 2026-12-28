@@ -10,4 +10,4 @@ jobs:
   tag:
     permissions:
       contents: write
-    uses: jay-withers/workflows/.github/workflows/release.yml@19fe4e23ae2fdf35eac2aedab75142e4f71cfa9c # v1.50.1
+    uses: jay-withers/workflows/.github/workflows/release.yml@3d9c1b0fa0c55d692fd8ea379e598082acb951e5 # v1.50.5
