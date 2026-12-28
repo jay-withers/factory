@@ -49,13 +49,15 @@ CATALOG.md                    generated repo list, imported by CLAUDE.md
   later unsandboxed commit runs.
 - **Delivery.** Every change is a normal PR, gated by that repo's required
   checks. Claude merges once they're all green (squash, never bypassing the
-  ruleset); `terraform apply` stays with you: `.claude/settings.json` denies
+  ruleset). Merging can apply Terraform and deploy, so it reads the plan
+  first. It never runs `terraform apply` itself: `.claude/settings.json` denies
   it, and `CLAUDE.md` makes it a hard rule.
-- **After merge.** `cd-publish` builds every app image and deploys routine
-  Renovate releases to dev on its own. Your own changes and majors open a
-  `deploy-pending` issue instead. `cd-terraform` only plans: a plan with
-  changes opens a `terraform-pending` issue, and you apply it with Run
-  workflow. [docs/delivery.md](docs/delivery.md) covers the whole flow, the
+- **After merge.** Releases deploy to dev and Terraform applies, on their own.
+  What's risky waits: a major dependency update opens a `deploy-pending` issue,
+  and a plan that deletes or replaces something, or any change to github-repos
+  or the Azure and Google Cloud landing zones, opens a `terraform-pending`
+  one. Say yes in chat and Claude starts that run, or start it from the Actions
+  tab. [docs/delivery.md](docs/delivery.md) covers the whole flow, the
   approvals, the permissions and the traps.
 - **Spec first.** A request with several asks, or one that leaves open
   something that changes the build, gets a spec before any code: acceptance

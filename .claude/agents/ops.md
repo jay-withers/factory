@@ -27,12 +27,14 @@ for repo settings or required checks, `repos/github-repos/terraform/terraform.tf
   release the way the repo already pins; every required check still reports
   on every PR (no path filter that skips a required job); permissions are the
   least the job needs; no secret echoed or passed on a command line.
-- **Delivery**: a merge still only plans Terraform and holds a person's
-  release behind `deploy-pending`; nothing new deploys or applies on merge.
+- **Delivery**: a merge applies Terraform and deploys the app, so ask what goes
+  live the moment this merges. Deletes, replaces and majors must still wait, the
+  deploy must still wait for Terraform, and github-repos and the landing zones
+  must still only plan.
 - **Terraform**: run `make plan` if the repo has one, it only plans. If it
   fails for want of `az login` or backend access (common on this machine),
-  skip it and say so: that is not a finding, and `cd-terraform` plans after
-  merge. Either way, read the diff for destroys and replacements, anything near
+  skip it and say so: that is not a finding, and the PR's plan
+  comment has it. Either way, read the diff for destroys and replacements, anything near
   `prevent_destroy`, new ongoing cost, and the "whoever applies" RBAC and
   shared-environment join traps from delivery.md.
 - **Identities**: any new or widened role, federated credential or admin

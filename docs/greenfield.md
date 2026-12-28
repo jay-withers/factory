@@ -214,15 +214,15 @@ the copy saved before you left). Nothing in it is Azure, so it needs no
 editing. Skip this and step 7 tries to create every record and the backup
 bucket again.
 
-From here, every repo plans on merge and applies through cd-terraform as
-usual. To check, run `schedule-drift` in github-repos and azure-landingzone:
+From here, every repo applies through cd-terraform as usual, most of them on
+merge. To check, run `schedule-drift` in github-repos and azure-landingzone:
 both should log in and plan with no changes.
 
 ### 7. cloudflare
 
 Nothing in Azure, but two copied values change: `container_apps_default_domain`
 and `custom_domain_verification_id` in `terraform/environments/dev.tfvars`,
-from step 5's outputs. PR, merge, run cd-terraform. The `CLOUDFLARE_API_TOKEN`
+from step 5's outputs. PR, merge, and run cd-terraform if the plan was held. The `CLOUDFLARE_API_TOKEN`
 secret is Cloudflare's, so it doesn't change. This has to land before any app
 binds its custom domain.
 

@@ -9,10 +9,11 @@ user's attention is kept for decisions only they can make.
 
 - **Every change is a PR** through that repo's required checks and the
   "Protect main" ruleset. Nothing pushes to `main`.
-- **Infrastructure never applies itself.** A merge only plans. The user reads
-  the `terraform-pending` issue and runs `cd-terraform`.
-- **App releases from a person are held** (`deploy-pending`), and every
-  deploy is smoke-tested with rollback.
+- **Infrastructure that deletes never applies itself.** A merge applies adds and
+  in-place changes. A plan that deletes or replaces anything, and every change
+  to github-repos and the landing zones, waits in a `terraform-pending` issue.
+- **Majors are held** (`deploy-pending`), and every deploy is smoke-tested with
+  rollback.
 - **Nothing leaves a worktree unverified.** A hook blocks pushes and PRs
   until `scripts/verify.sh` (lint, docs check, tests) has passed on exactly that code,
   and before it's committed each diff is reviewed in fresh contexts (the
@@ -35,7 +36,9 @@ user's attention is kept for decisions only they can make.
 When the request points that way, go ahead without asking:
 
 - Making the change, testing it, opening the PR, and squash-merging once
-  every required check passes (unless asked to leave it open).
+  every required check passes (unless asked to leave it open). Merging a
+  Terraform change applies it, so read the PR's plan comment first, and ask if
+  it changes something the request didn't cover.
 - Following the user's earlier choices without asking again.
 - Choosing an approach where the code, this repo's docs or
   [repo-standard.md](repo-standard.md) already give the answer.
@@ -52,6 +55,10 @@ When the request points that way, go ahead without asking:
 
 ## Ask first, in one batched question
 
+- **Starting a held run.** Show what `cd-terraform` will delete or replace (from
+  the latest plan), or which major `cd-publish` will deploy, and get a yes for
+  that run. Then start a new run, never a *Re-run*, and watch it. A yes covers
+  one run, not the next one.
 - **A new privileged identity**, or widening one: any new role at
   subscription scope, User Access Administrator, RBAC Administrator, or an
   admin PAT.
@@ -84,7 +91,8 @@ was recorded in all three but never put to the user.
 ## Never, even when asked
 
 These are the hard rules in [CLAUDE.md](../CLAUDE.md#hard-rules): applying
-or destroying Terraform, running `cd-terraform`, pushing to a default branch,
+or destroying Terraform outside `cd-terraform`, starting a held run without a
+yes for it, pushing to a default branch,
 force-pushing, admin or non-squash merges, and deleting, archiving or
 renaming a repo. Say what the user needs to run instead.
 

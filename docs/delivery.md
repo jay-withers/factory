@@ -17,16 +17,18 @@ PR ──► required checks ──► merge (you, or Renovate auto-merge)
          │                    ├─► cd-tag ──► version tag
          │                    │      └─ app files changed? ──► cd-publish
          │                    │                                 ├─ build + push image (ghcr.io)
-         │                    │                                 └─ gate: Renovate's, no lock-file major, nothing held?
+         │                    │                                 ├─ wait for cd-terraform to finish
+         │                    │                                 └─ gate: no major, Terraform applied, nothing held?
          │                    │                                      ├─ yes ──► deploy: `make deploy IMAGE_TAG=<tag>` to dev
          │                    │                                      │            └─ `make smoke` ──► fails? roll back
          │                    │                                      ├─ only your docs/chore commits ──► no deploy, no hold
          │                    │                                      └─ no ──► `deploy-pending` issue
-         │                    │                                                └─ you: run cd-publish with the tag ──► deploy
+         │                    │                                                └─ your yes: run cd-publish with the tag ──► deploy
          │                    │
          │                    └─► cd-terraform (terraform/** changed) ──► plan dev
-         │                           └─ changes? ──► `terraform-pending` issue
-         │                                           └─ you: Run workflow ──► apply
+         │                           ├─ only adds or in-place changes ──► apply
+         │                           └─ deletes or replaces, or an admin repo ──► `terraform-pending` issue
+         │                                           └─ your yes: Run workflow ──► apply
          │
          ├─ terraform-plan: dev plan, commented on the PR (fails on error)
          └─ container-build: image builds and passes Trivy (skipped = pass)
@@ -39,17 +41,26 @@ PR ──► required checks ──► merge (you, or Renovate auto-merge)
   after the tag it deploys (`run-name: ${{ inputs.version }}`); a merge's
   run keeps cd-tag's name, since GitHub ignores `run-name` in a called
   workflow.
-- **Only routine Renovate releases deploy themselves** (workflows v1.17.0+).
-  The shared deploy's `gate` job holds a release that a person merged, one
-  whose `uv.lock` moves a package up a major version (a minor, below 1.0),
-  and any release while an earlier one is held. A person's release whose
-  commits since the last tag are all `docs`/`style`/`test`/`ci`/`chore`
-  (not `(deps)`) neither deploys nor holds (v1.43.0+). See
+- **Releases deploy themselves, whoever merged them, unless they carry a major**
+  (`deploy-on-merge: no-majors`, workflows v1.50.0+). The shared deploy's
+  `gate` job also holds a release while Terraform is waiting or failed, and any
+  release while an earlier one is held. A person's release whose commits since
+  the last tag are all `docs`/`style`/`test`/`ci`/`chore` (not `(deps)`) neither
+  deploys nor holds (v1.43.0+). See
   [What waits for you](#what-waits-for-you-and-how-you-hear-about-it).
-- **Infrastructure:** `cd-terraform` plans dev on any merge that touches
-  `terraform/**` but **applies only when you run it by hand** (Actions → Run
-  workflow), applying exactly the plan it prints. Infrastructure always waits
-  for you; app code waits unless Renovate's routine update shipped it.
+- **Infrastructure:** `cd-terraform` applies dev on any merge that touches
+  `terraform/**` (`apply-on-merge: true`, v1.50.0+), **unless the plan deletes
+  or replaces anything**: then it applies nothing and waits for a run by hand
+  (Actions → Run workflow), which applies exactly the plan it prints. So read
+  the PR's plan comment before merging: an in-place change goes live unasked.
+- **One merge applies before it deploys.** A release waits for `cd-terraform`
+  (`wait-for-terraform`), so code never goes live ahead of the secret or job it
+  needs. The reverse order takes two PRs: to remove something the live app still
+  uses, deploy the release that stops using it first.
+- **Still only plan on merge:** github-repos, azure-landingzone and
+  gcp-landingzone, whose identities have admin rights and whose PRs show no plan,
+  by decision (2026-12-28); and market-agent and terraform-root-aks, which are
+  parked. market-agent also still holds every release a person merges.
 - **Every app deploy is smoke-tested, and rolls back on failure.** See
   [Smoke test and rollback](#smoke-test-and-rollback).
 - **Redeploy an existing tag:** run `cd-publish` from the Actions tab with the
@@ -73,9 +84,9 @@ Repos with this flow:
 - observability: obsview (its dashboards app, which replaced Grafana), app +
   infra. Its `make deploy` sets the whole env with `--replace-env-vars`, so a
   container app secret leaves its env (deploy) before Terraform removes it
-  (apply). Its `/mcp` token is a Terraform `random_password` held as the
+  (apply), in two PRs. Its `/mcp` token is a Terraform `random_password` held as the
   container app secret `mcp-token`. `make deploy` stops until that output
-  exists, so apply the Terraform that adds it before running `cd-publish`.
+  exists, which the wait for Terraform takes care of on a merge.
 - market-agent: app + infra. An apply that recreates its dashboard
   certificate on `cae-platform-dev` runs locally.
 - azure-container-apps: infra.
@@ -301,38 +312,42 @@ reading as a failed deploy.
 
 ## What waits for you, and how you hear about it
 
-**Terraform changes are applied by hand.** Merging (yours or Renovate's) only
-plans. A plan with changes opens a **`terraform-pending`** issue (one per
-directory and environment) with the plan summary and any deletes or replaces
-called out. Creating it emails you, later merges only refresh it, and
-repo-agent's weekly digest lists it (`delivery.terraform_pending`). Review the
-plan, then run `cd-terraform` from the Actions tab: that applies it and closes
-the issue. No labels, no blocked PRs.
+**Terraform that deletes or replaces something waits.** So does any change to
+the repos listed under [The flow](#the-flow) as only planning. The plan opens a
+**`terraform-pending`** issue (one per directory and environment) with the plan
+summary and the deletes and replaces. Creating it emails you, later merges only
+refresh it, and repo-agent's weekly digest lists it
+(`delivery.terraform_pending`). A new `cd-terraform` run applies the whole plan
+and closes the issue. No labels, no blocked PRs. **While one is open, the repo's
+app releases wait too**, because they may need what it creates.
 
-**Your app changes, and Renovate's majors, are deployed by hand.** Your
-`docs:`, `style:`, `test:`, `ci:` and `chore:` releases are the exception
-(workflows v1.43.0+, `skip-types`, when every commit since the last tag is
-one or Renovate's): they neither deploy nor hold, and go live with the next
-release. The image is built and pushed on merge, but a
-held release opens a
-**`deploy-pending`** issue (one per environment and app) naming the tag and
-any major updates. Run `cd-publish` from the Actions tab with that tag: it
-deploys, smoke-tests, and closes the issue. A later merge moves the issue to
-the newer tag, which carries everything before it, and while it's open
-Renovate's releases wait there too. Deploying a tag that contains the held
-one closes it as well. So does deploying an earlier tag, when every commit
-from there to the held one is Renovate's (or a skip type) and the lock files show no major
-across them (workflows v1.41.2+). That covers a Renovate release landing on
-top of yours before you deploy. The closing comment names what's left, and
-it goes live with the next Renovate release that publishes without a major
-update. Re-running a held run also deploys. So don't re-run a merge's gate that
-failed because it couldn't read the `deploy-pending` issue (v1.41.2+): the
-re-run deploys without ever checking the hold. Run `cd-publish` with the held
-tag instead, or wait for the next merge.
+**App releases with a major wait**, as do releases while Terraform is waiting or
+its last run failed. Everyone's `docs:`, `style:`, `test:`, `ci:` and `chore:`
+releases neither deploy nor hold (v1.43.0+, `skip-types`), and go live with the
+next release. The image is built and pushed on merge, but a held release opens a
+**`deploy-pending`** issue (one per environment and app) giving the tag and the
+reason. A `cd-publish` run with that tag deploys, smoke-tests, and closes the
+issue. A later merge moves the issue to the newer tag, which carries everything
+before it, so everything after a hold waits with it. Deploying a tag that
+contains the held one closes it as well. So does deploying an earlier tag, when
+every commit from there to the held one is Renovate's (or a skip type) and the
+lock files show no major across them (workflows v1.41.2+). The closing comment
+names what's left, and it goes live with the next release that deploys.
+Re-running a held run also deploys. So don't re-run a merge's gate that failed
+because it couldn't read the `deploy-pending` issue (v1.41.2+): the re-run
+deploys without ever checking the hold. Run `cd-publish` with the held tag
+instead, or wait for the next merge.
+
+**Say yes in chat and Claude starts the held run.** Claude shows what the plan
+deletes or which major it is, you approve that one run, and it starts a new
+`cd-terraform` or `cd-publish` run and watches it. The Actions tab still works.
+Never *Re-run* an old one.
+
 Majors are read from the lock files because pyproject sets only lower bounds,
 so most arrive inside lock-file maintenance, which Renovate never calls major.
-A repo opts out with `deploy-on-merge: all` on its deploy job. Each repo
-holds only once its pin reaches v1.17.0.
+With `no-majors` the gate reads `uv.lock`, and the direct runtime dependencies in
+`package-lock.json`, `packages.lock.json` and `go.mod`. It can't see a major of a
+base image, an SDK or a tool. `deploy-on-merge: all` never holds a major.
 
 **Failed deploys open an issue.** GitHub emails a failed run only to whoever
 triggered it, and Renovate triggers most deploys. So a failed deploy or apply
@@ -477,7 +492,7 @@ update then does:
 | Update | After auto-merge |
 | --- | --- |
 | Python deps (`uv.lock`), base-image digest | build + deploy; build + `deploy-pending` if a package rose a major (a minor, below 1.0) |
-| Terraform providers (`versions.tf` + `.terraform.lock.hcl`) | plan; a `terraform-pending` issue if it changes anything, applied when you run cd-terraform |
+| Terraform providers (`versions.tf` + `.terraform.lock.hcl`) | plan, and apply any changes; a `terraform-pending` issue instead if it deletes or replaces anything |
 | **HashiCorp freeze** (since 2026-12-08): every `hashicorp/*` provider, mise's `terraform`, `hashicorp/setup-terraform`, Terraform lock-file maintenance | never raised, and other Terraform providers and modules open PRs that don't auto-merge: HashiCorp's GitHub organization was breached on 5 December 2026, exposing release-signing keys and a Terraform Registry token. Check each provider or module PR against its own GitHub tag before merging. Lift it in renovate's terraform preset once HashiCorp confirms credential rotation, and take a HashiCorp release published after 5 December only once its tag, changelog and announcement match |
 | GitHub Actions, pre-commit hooks, shared workflow pins | tag only |
 | mise tools (`mise.toml` + `mise.lock`) | tag only; CI already ran on the new versions |
@@ -807,12 +822,13 @@ still issues readable OIDC subjects, not the immutable form.
 1. github-repos: add the repo to `var.repos` and `state_consumers` with
    `deploy_resource_groups`, `create_resource_groups = true`,
    `join_container_app_environments` and `send_events = true`, merge, then
-   run github-repos' `cd-terraform`. That creates the resource group, the
+   have github-repos' `cd-terraform` run by hand. That creates the resource group, the
    state container, the identity and every grant on the group.
 2. In the repo: `ci-terraform` (plan via `terraform-deploy.yml` +
-   `terraform-plan` gate), `cd-terraform`, `ci-container-build` (`changes` job
+   `terraform-plan` gate), `cd-terraform` (`apply-on-merge: true`), `ci-container-build` (`changes` job
    + `container-build` gate), `cd-tag` → `cd-publish` with a `deploy` job
-   (`container-apps-deploy.yml`), and a `make deploy` target that takes
+   (`container-apps-deploy.yml`, with `deploy-on-merge: no-majors`,
+   `wait-for-terraform: cd-terraform.yml` and `actions: read`), and a `make deploy` target that takes
    `IMAGE_TAG` and `ENV`. Copy from health.
 3. Grant admin RBAC to explicit object IDs, never to "whoever applies", and
    set `workload_profile_name = "Consumption"` on each app and job.

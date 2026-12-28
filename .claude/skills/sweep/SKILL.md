@@ -39,7 +39,8 @@ Request: $ARGUMENTS
 4. **Watch every PR's checks.** A failure in one repo doesn't block the
    others. Fix it in that repo's worktree, or report it. Merge each PR
    (`gh pr merge --squash`) once all its required checks pass, unless the user
-   asked to leave them open; never `--admin`.
+   asked to leave them open; never `--admin`. Merging applies Terraform, so read
+   each Terraform PR's plan comment first.
 5. **Finish with a table**: repo | PR | checks | docs | notes, plus the
    companion factory docs PR. Below it, list the
    skipped repos, any follow-ups (quality-pass ones included) and every **Decisions for you** the PRs

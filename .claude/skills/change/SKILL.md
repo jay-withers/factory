@@ -205,13 +205,16 @@ there is no general reviewer persona.
    required check has passed, merge it with `gh pr merge --squash`, unless the
    user asked to leave it open. If the branch is behind main (the rulesets
    require it up to date), `gh pr update-branch` and wait for the checks again.
-   Never `--admin`, never round the ruleset.
+   Never `--admin`, never round the ruleset. Merging applies Terraform and
+   deploys the app in most repos, so for a Terraform change read the PR's plan
+   comment first, and after merging watch `cd-terraform` and `cd-tag` finish.
 11. **Report**: the PR URL (and the companion factory docs PR, if any), the
     check results, which personas ran and what each caught (or which were
     skipped as mechanical), the **Docs** line, what you verified locally, the
     **Also fixed** list and quality-pass follow-ups, review findings you
     left unfixed, any **Decisions for you** from the PR body,
     docs elsewhere that still need updating, and anything the user still has
-    to do: applying a Terraform change (run `cd-terraform` by hand, or
-    `make apply` where a repo has no CD), and merging if it was left open.
-    Never apply yourself.
+    to do: a held change (show what it deletes or which major it is, and offer to
+    start that `cd-terraform` or `cd-publish` run on their yes), `make apply`
+    where a repo has no CD, and merging if it was left open. Never run
+    `terraform apply` or `make apply` yourself.

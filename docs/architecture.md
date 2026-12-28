@@ -139,7 +139,7 @@ flowchart TB
 
 - One repo, `azure-landingzone`, with one Terraform state per component,
   applied in this order. `bootstrap` is always applied by hand. The other four
-  plan on merge and apply when you run `cd-terraform`, as one chained job.
+  plan on merge and apply when `cd-terraform` is run by hand, as one chained job.
 - Policy confines everything to two regions. The budget, the anomaly alert and
   the privilege-change alerts all email.
 - The landing zone *vends* to spokes: a resource group, an identity and hub
@@ -282,28 +282,31 @@ flowchart TB
   pr --> merge["squash merge"]
   merge --> tag["cd-tag: version tag"]
   tag --> pub["cd-publish: build, attest, push<br/>image to ghcr.io"]
-  pub --> gate{"Renovate routine update?"}
+  pub --> gate{"no major update,<br/>Terraform applied?"}
   gate -- "yes" --> deploy["deploy to dev<br/>smoke test, roll back on failure"]
-  gate -- "no: yours, or a major" --> dp["deploy-pending issue"]
-  dp -- "you run cd-publish" --> deploy
+  gate -- "no" --> dp["deploy-pending issue"]
+  dp -- "you say yes: cd-publish" --> deploy
   merge --> tf["cd-terraform: plan dev"]
-  tf -- "changes" --> tp["terraform-pending issue"]
-  tp -- "you run cd-terraform" --> apply["apply"]
+  tf -- "adds, in-place changes" --> apply["apply"]
+  tf -- "deletes or replaces,<br/>or an admin repo" --> tp["terraform-pending issue"]
+  tp -- "you say yes: cd-terraform" --> apply
+  apply -. "before" .-> gate
 ```
 
 - **Nothing ships unverified.** A Claude Code hook blocks `git push` and
   `gh pr create` unless the commit is exactly what `verify.sh` passed.
-- **Merging only deploys Renovate's routine updates.** Your own changes and
-  majors wait in a `deploy-pending` issue, and Terraform always waits in a
-  `terraform-pending` issue. You run the workflow, from the Actions tab.
+- **Merging is enough, unless the change is risky.** Releases deploy and
+  Terraform applies. A major update waits in a `deploy-pending` issue, and a plan
+  that deletes something, or touches the admin repos, in a `terraform-pending`
+  one. Say yes and Claude starts the run.
 - Every deploy is smoke-tested (`/healthz` version, `/readyz`, one `selfcheck`
   run per job, a browser load), and rolled back if it fails.
 
 <details><summary>Speaker notes</summary>
 
 This is the slide most people need. Two lanes leave the merge: app code
-(image, then deploy) and infrastructure (plan, then a human apply). Only dev
-exists. There's no staging, by decision.
+(image, then deploy) and infrastructure (plan, then apply), and the deploy waits
+for the apply. Only dev exists. There's no staging, by decision.
 
 Repos are thin callers. The real pipeline is the reusable workflows in
 `workflows` (slide 7), so a fix to delivery is made once.
@@ -535,14 +538,15 @@ there; finances' old app stays until the old subscription goes, as the rollback.
 ```mermaid
 flowchart LR
   claude(["Claude"]) -- "may" --> may["branch, edit, test, verify,<br/>open PR, squash-merge when green"]
-  claude -- "never" --> never["push to main, force-push,<br/>bypass the ruleset, terraform apply,<br/>dispatch cd-terraform,<br/>delete, archive or rename a repo"]
-  you(["you"]) --> human["apply Terraform, release your own<br/>changes, remove locks, bootstrap"]
+  claude -- "never" --> never["push to main, force-push,<br/>bypass the ruleset, terraform apply,<br/>delete, archive or rename a repo"]
+  claude -- "after your yes, each time" --> asked["start a held cd-terraform<br/>or cd-publish run"]
+  you(["you"]) --> human["approve deletes, majors and<br/>admin changes, remove locks, bootstrap"]
 ```
 
 - Every repo's `main` is protected by a ruleset with required checks. There
   is no admin bypass, and merges are squash only.
-- Applying infrastructure, releasing your own changes and removing a delete
-  lock are always a person's step.
+- Deleting infrastructure, taking a major update, changing the admin repos and
+  removing a delete lock always need a person's decision.
 - When Claude asks and when it just proceeds: [autonomy.md](autonomy.md).
 
 <details><summary>Speaker notes</summary>
