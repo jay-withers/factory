@@ -227,6 +227,10 @@ reading as a failed deploy.
     issue is open records `pending`, not `drifted`: a merged change waiting
     for its apply (terraform-root-aks while #94 waits). obsview and the
     daily estate check don't count it, since the issue has already emailed.
+    Off Azure (health, finances, gcp-observability and gcp-landingzone on
+    Google Cloud, repo-agent on AWS) there's no row: a `drift` issue
+    stands in for it (v1.49.0+, see [What waits for
+    you](#what-waits-for-you-and-how-you-hear-about-it)).
   - **expiry**, nightly from observability: TLS on every custom domain.
   - **heartbeat**, daily from observability: one per Container Apps job,
     cadence learned from 30 days of system logs, so adding a job needs no
@@ -235,7 +239,8 @@ reading as a failed deploy.
     `Deployments_CL` (overdue after 14 days), and a `check:` one per daily
     check (each root's drift, cost-feed, vuln-feed, delivery-feed, expiry,
     session), overdue after 36 hours without a row. A drift root whose repo `gh repo list` no
-    longer shows (renamed, archived or deleted) reads `removed` instead.
+    longer shows (renamed, archived or deleted), or that has the `gcp` or
+    `aws` topic, reads `removed` instead.
   - **session**, nightly from observability: one per billable category
     (firewall, running AKS, a VM not deallocated, gateways, a non-Developer
     bastion, a workload profile), `running` when one is still up. Tag a
@@ -331,6 +336,15 @@ on `main` opens a **`deploy-failed`** issue that @-mentions you. A repeat
 failure comments on it, the next success closes it, and the digest lists it
 while open (`delivery.deploy_failed`).
 
+**Drift outside Azure opens an issue.** A nightly drift check on Google
+Cloud or AWS has no event table to write to, so drift, or a plan that
+fails, opens a **`drift`** issue in that repo (one per directory and
+environment, workflows v1.49.0+) that @-mentions you. A repeat only refreshes
+it, a switch between drift and a failed plan comments, and only a clean plan
+closes it; a `pending` result leaves it open. The daily estate check lists
+the open ones. To clear drift, change the code to match, or start a new
+`cd-terraform` run to put the resources back.
+
 **A failing build of main opens an issue too.** The Trivy gate only runs when
 something builds, and nothing builds main between merges, so a fix published
 upstream after the last merge first showed up as every Renovate PR failing
@@ -361,7 +375,8 @@ permission; without it the delivery checks stay silent.
 check**, a Claude cloud scheduled task (08:00 Europe/London, managed at
 claude.ai/code/routines), reads obsview and gcp-observability over MCP: checks
 and gone-quiet emitters, crashes and failed runs, errors, deploys, SLOs,
-security findings and spend. When something needs you, it comments on the
+security findings and spend. It also lists the open `drift` issues in the
+five repos that deploy off Azure, which it has as read-only sources. When something needs you, it comments on the
 open factory issue labelled **`estate-check`** (opening one if none is
 open), and it closes that issue on an all-clear day. Every repo is public, so
 the issue names only the app and the kind of problem; the detail is in the
@@ -683,7 +698,7 @@ and binds it, through the `github` Workload Identity pool, to the main-only
   read-only GitHub App (`SECURITY_FEED_APP_ID` and `SECURITY_FEED_APP_KEY` on
   its `dev` environment) and skip without it.
 - **No drift event.** The events table is Azure's, so a GCP drift check
-  writes its status to the job summary and warns on drift.
+  opens a `drift` issue instead (v1.49.0+), as repo-agent's on AWS does.
 
 **Spokes use the identity the landing zone vends.** landingzones creates
 each spoke's resource group, identity, hub grants and state container, and
