@@ -596,6 +596,8 @@ GitHub environment. It sets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and
 - **No Entra sign-in for users (Container Apps EasyAuth), by decision.** The
   public apps keep their own passcode gate. Tried on health and reverted on
   2026-10-31 (health#118, azure-landingzone#68). Don't propose it again.
+  Google sign-in, inside the apps and beside the passcode, is on its way:
+  [plans/google-sign-in.md](plans/google-sign-in.md).
 - **Called workflows never exceed their caller's permissions.** `cd-tag`'s
   `publish` job grants `id-token: write` and `issues: write` so `cd-publish`'s
   deploy can use them.
