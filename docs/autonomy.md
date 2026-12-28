@@ -63,7 +63,7 @@ When the request points that way, go ahead without asking:
   subscription scope, User Access Administrator, RBAC Administrator, or an
   admin PAT.
 - **Overturning a written rule or decision**: a hard rule in CLAUDE.md, or a
-  repo's "decisions not to re-litigate" (e.g. no Entra sign-in for users).
+  repo's "decisions not to re-litigate" (e.g. no EasyAuth in front of an app).
 - **New ongoing cost**: anything billed by the hour or month beyond cents.
   Rebuilding the deleted AKS cluster counts.
 - **Deleting data, or anything with `prevent_destroy`**: state containers,

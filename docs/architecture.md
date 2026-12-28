@@ -253,10 +253,10 @@ flowchart LR
   connector. Each takes its own bearer token (`MCP-TOKEN`), never the
   passcode, and the two never open each other's door. It is POST only, so
   scale to zero still works. obsview ports appkit's gate to .NET.
-- No Entra sign-in for users, by decision: each public app keeps its own
-  passcode gate. gcp-observability also takes Google sign-in, from appkit, for
-  the people on its list, and the other apps
-  [follow](plans/google-sign-in.md).
+- Each public app keeps its own passcode gate. gcp-observability also takes
+  Google sign-in, from appkit, for the people on its list. health and finances
+  get the same next, and career and observability get Microsoft's
+  ([plan](plans/google-sign-in.md)).
 
 <details><summary>Speaker notes</summary>
 
