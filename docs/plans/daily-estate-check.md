@@ -60,6 +60,11 @@ covering what it can't see still email.
   goes unreported.
 - **The task gets only the two observability connectors**, trimmed after
   creation, since the server attaches every account connector by default.
+- **Drift off Azure arrives as a `drift` issue in its own repo** (added
+  2026-12-28). Those roots write no `OpsEvents_CL` row, and an issue in
+  factory would need a new cross-repo credential, so the task has the five
+  repos (repo-agent, health, finances, gcp-observability, gcp-landingzone)
+  as read-only sources and lists their open `drift` issues.
 
 ## Open questions
 
@@ -75,8 +80,9 @@ None.
 | 3 | security-testing | Remove the `findings` alert | 4 | security-testing#214 | merged, apply pending |
 | 4 | health | Remove `job_failed` | 4, 5 | health#445 | merged, apply pending |
 | 5 | finances | Remove `job_failed` | 4, 5 | finances#378 | merged, apply pending |
-| 6 | observability, career, workflows, github-repos | Docs naming the removed alerts | 4 | | in review |
-| 7 | factory | delivery.md and the architecture deck | 4 | | in review |
+| 6 | observability, career, workflows, github-repos | Docs naming the removed alerts | 4 | observability#238, career#342, workflows#145, github-repos#214 | merged |
+| 7 | factory | delivery.md and the architecture deck | 4 | #150 | merged |
+| 8 | workflows, factory, (claude.ai) | Drift off Azure opens a `drift` issue the check reads | 1 | workflows#149, this repo's docs | merged; callers move with Renovate |
 
 Steps 2–5 each open a `terraform-pending` issue. Applying them is the
 user's step, and can wait until the check has run for a few mornings.
