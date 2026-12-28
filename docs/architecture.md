@@ -245,7 +245,7 @@ flowchart LR
   and aren't Python either: repo-agent is a Go binary on AWS Lambda,
   security-testing TypeScript on the ZAP image (with `node` copied out of
   dev-containers' `node-app`), so neither uses appkit or python-app.
-- **appkit** is the shared library: security headers, the passcode gate,
+- **appkit** is the shared library: security headers, the passcode gate, Google sign-in,
   secret resolution, `selfcheck`, the backup job and `appkit.mcp`. A fix
   there reaches every app on its next bump.
 - **Claude can read the apps.** health, finances, career, gcp-observability
@@ -254,7 +254,9 @@ flowchart LR
   passcode, and the two never open each other's door. It is POST only, so
   scale to zero still works. obsview ports appkit's gate to .NET.
 - No Entra sign-in for users, by decision: each public app keeps its own
-  passcode gate.
+  passcode gate. gcp-observability also takes Google sign-in, from appkit, for
+  the people on its list, and the other apps
+  [follow](plans/google-sign-in.md).
 
 <details><summary>Speaker notes</summary>
 

@@ -219,7 +219,7 @@ required checks, a different language inside.
   with `"appkit[...]"` in `dependencies`), never as a PEP 508
   `appkit @ git+https://...` reference: Renovate bumps a uv git source's tag
   (running `uv lock`) but skips a direct reference. Take only the extras you
-  use: `web` (headers, health, passcode), `azure` (keyvault), `backup`, and `e2e` in
+  use: `web` (headers, health, passcode, Google sign-in), `azure` (keyvault), `backup`, and `e2e` in
   the dev extra. The builder needs dev-containers v0.22.0+, which has git. A
   fix to one of those goes in appkit with its regression test. career,
   finances, health and market-agent use it. repo-agent (Go) and
