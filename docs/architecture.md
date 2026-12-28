@@ -84,7 +84,7 @@ flowchart LR
   gcp-landingzone --> health
   gcp-landingzone --> finances
   gcp-landingzone --> gcp-observability
-  aws-landingzone -. "repo-agent is moving here" .-> repo-agent
+  aws-landingzone --> repo-agent
   github-repos -. "settings, identities, state" .-> apps
   cloudflare -. "DNS for custom domains" .-> apps
   tool -. "consumed by" .-> apps
@@ -95,8 +95,8 @@ flowchart LR
 ```
 
 - health, finances and gcp-observability run on Google Cloud (slide 10);
-  the other apps run on Azure. repo-agent is moving to AWS Lambda
-  ([plan](plans/aws-learning.md)), on aws-landingzone's foundations.
+  repo-agent runs on AWS Lambda, on aws-landingzone's foundations; the
+  other apps run on Azure.
 - **Foundations** are applied first and change rarely. **Workloads** are the
   apps, each with its own Terraform, image and CD. **Shared tooling** is
   consumed by nearly every repo, so a change there reaches everywhere.
@@ -242,7 +242,7 @@ flowchart LR
   web app that isn't Python: ASP.NET Core on dev-containers' `dotnet-app`,
   with its passcode gate and headers ported from appkit rather than
   imported. repo-agent and security-testing are jobs only, with no ingress,
-  and aren't Python either: repo-agent is a Go binary on distroless,
+  and aren't Python either: repo-agent is a Go binary on AWS Lambda,
   security-testing TypeScript on the ZAP image (with `node` copied out of
   dev-containers' `node-app`), so neither uses appkit or python-app.
 - **appkit** is the shared library: security headers, the passcode gate,

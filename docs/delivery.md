@@ -59,9 +59,12 @@ PR ──► required checks ──► merge (you, or Renovate auto-merge)
 
 Repos with this flow:
 
-- repo-agent, career, security-testing: app + infra. career's `/mcp` takes
+- career, security-testing: app + infra. career's `/mcp` takes
   its own token (`MCP-TOKEN` in its Key Vault), set by hand like its other
   secrets.
+- repo-agent: app + infra on AWS. `cd-publish` attaches `repoagent.zip` to the
+  release and deploys it to Lambda. Its secrets are in Parameter Store, set
+  with `make secrets`.
 - health, finances, gcp-observability: app + infra on Google Cloud, deploying
   to Cloud Run. Each one's `/mcp` takes its own token (`MCP-TOKEN`). Terraform
   creates the secret and its accessor grant, and the user stores the value by
@@ -149,7 +152,8 @@ smoke test passed. A rolled-back release still shows there as deployed.
 `Deployments_CL` (obsview's Deploys page) has the real outcome.
 
 Repos with it: health, finances, career, market-agent, observability
-(apps, most with jobs; health's and finances' are Cloud Run, below); repo-agent, security-testing (jobs).
+(apps, most with jobs; health's and finances' are Cloud Run, below); security-testing (jobs).
+repo-agent's `make smoke` is its own: it runs `selfcheck` on the Lambda function.
 `scripts/smoke.sh` (and `smoke-cloud-run.sh`, below) lives in
 jay-withers/workflows, and each repo's
 `make smoke` fetches it at its pinned commit. Change it there, and it reaches
@@ -737,10 +741,8 @@ still issues readable OIDC subjects, not the immutable form.
   `OS_PATCH_DATE`, today's UTC date, to every build: declare `ARG
   OS_PATCH_DATE` directly before the upgrade step and that layer re-runs once
   a day while everything above it stays cached. Declared in
-  security-testing's image and market-agent's dashboard. repo-agent's
-  distroless image has no package manager to run: its OS layer moves with
-  Renovate's digest bumps of `gcr.io/distroless/static-debian13`, and its Go
-  modules with the go preset's PRs. The Python app
+  security-testing's image and market-agent's dashboard. repo-agent has no
+  image: its Go modules move with the go preset's PRs. The Python app
   images (health, finances, career, market-agent's API) carry no
   upgrade step of their own: they build on dev-containers' `python-app` and
   `python-app-builder`, which upgrade on their own rebuild (`ARG REBUILD`),
