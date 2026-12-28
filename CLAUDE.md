@@ -90,8 +90,8 @@ ships as a PR in the repo it belongs to, through that repo's own CI and
   `make sync` first if the clones might be stale.
 - **Read [docs/delivery.md](docs/delivery.md) before changing CI/CD,
   identities, required checks or Renovate policy in any repo.** It is the
-  estate-wide map: what deploys on merge, the `terraform-pending` and
-  `deploy-pending` issues that wait for the user, `deploy-failed`,
+  estate-wide map: what deploys and applies on merge, the `terraform-pending`
+  and `deploy-pending` issues that wait for the user, `deploy-failed`,
   `build-failed` and `drift` issues,
   which checks must always report, and the Azure permission traps (join on
   the shared environment, "whoever applies" RBAC).
@@ -149,27 +149,32 @@ their tool lists are fixed.
 
 ## Hard rules
 
-These stay human steps. `.claude/settings.json` denies the obvious forms of
-each, but the rule applies however the command is spelled:
+These stay human steps or decisions. `.claude/settings.json` denies the obvious
+forms, and asks before starting `cd-terraform` or `cd-publish`, but the rule
+applies however the command is spelled:
 
 - Never push to a default branch or force-push. Merging a PR is allowed, but
   only once every required check has passed, as a squash merge
   (`gh pr merge --squash`), and never with `--admin` or any other way round
-  the ruleset. Merging deploys, but only Renovate's routine releases go to
-  dev on their own. A release a person merged (yours included) opens a
-  `deploy-pending` issue, and the user runs `cd-publish` with its tag. A
-  Terraform change opens a `terraform-pending` issue for the user to apply.
+  the ruleset. **Merging deploys the app and applies its Terraform**, so read
+  the PR's plan comment before merging a Terraform change, and ask if it does
+  something the request didn't cover. A release with a major update opens a
+  `deploy-pending` issue, and a plan that deletes or replaces anything opens a
+  `terraform-pending` one. Both wait for the user.
 - Never run `terraform apply`/`destroy` or `make apply`/`destroy` in any
-  repo. A repo with a `cd-terraform` workflow only plans on merge to main
-  (through `workflows`' `terraform-deploy.yml`). A plan with changes opens
-  a `terraform-pending` issue, and the user applies it by running
-  `cd-terraform` from the Actions tab. After the PR merges, watch the plan
-  run and report the issue. Never dispatch `cd-terraform` yourself. For any
-  other Terraform repo, tell the user to run `make apply`.
+  repo. `cd-terraform` (through `workflows`' `terraform-deploy.yml`) is the only
+  way anything is applied. github-repos, azure-landingzone, gcp-landingzone,
+  market-agent and terraform-root-aks only plan on merge; the rest apply unless
+  the plan deletes something. After the PR merges, watch the run and report it.
+  For any other Terraform repo, tell the user to run `make apply`.
   `azure-landingzone`'s `bootstrap` component always stays manual; its other
   components, and `github-repos`, use `cd-terraform` like the rest, each as a
   privileged identity in a main-only `apply` environment (see
   docs/delivery.md).
+- **Start a held `cd-terraform` or `cd-publish` run only after the user says yes
+  to that run.** First show what the latest plan deletes or replaces, or which
+  major the release carries. Then `gh workflow run`, always a new run, never
+  *Re-run* (it uses the old commit), and watch it. One yes covers one run.
 - Never delete, archive or rename a repo. Adding a repo means a PR to
   `github-repos` adding a `var.repos` entry in `terraform/terraform.tfvars`.
   After the user applies it, `make sync` picks the repo up.

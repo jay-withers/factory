@@ -20,6 +20,12 @@
       "Bash(gh search prs *)",
       "Bash(pre-commit run *)"
     ],
+    "ask": [
+      "Bash(gh *workflow run *cd-terraform*)",
+      "Bash(gh *workflow run *cd-publish*)",
+      "Bash(gh api *cd-terraform*dispatches*)",
+      "Bash(gh api *cd-publish*dispatches*)"
+    ],
     "deny": [
       "Bash(gh pr merge *--admin*)",
       "Bash(git push --force *)",
