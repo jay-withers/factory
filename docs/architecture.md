@@ -521,6 +521,8 @@ flowchart LR
   at `/mcp` (slide 4), behind its own bearer token (`MCP-TOKEN` in Secret
   Manager), not the passcode. health's returns every stored record, medical
   history and chat included.
+- health's insight and Chat call Gemini on Vertex AI at its EU endpoint, as the
+  app's own service account. bootstrap grants it that one permission.
 - The domain mapping is made by hand, because only an owner of the domain can
   create one.
 - Same trust model as slide 6: bootstrap is applied by a person, and pipelines
