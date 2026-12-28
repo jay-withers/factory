@@ -39,6 +39,9 @@ The base hooks, from `pre-commit/pre-commit-hooks`: `trailing-whitespace`,
 checkov per environment. Image repos add hadolint: the upstream hook's
 `id: hadolint`, with the binary pinned in `mise.toml`, so lint needs no Docker
 daemon (not `hadolint-docker`).
+workflows and dev-containers add zizmor (workflow security), since theirs is
+where the workflow logic lives. The other repos mostly just call them, so they
+don't need it.
 
 **Only where it's needed:** `docs/plans/<slug>.md`, for work that spans
 several PRs (a port, a migration, a programme of features), started from
