@@ -253,16 +253,17 @@ flowchart LR
   connector. Each takes its own bearer token (`MCP-TOKEN`), never the
   passcode, and the two never open each other's door. It is POST only, so
   scale to zero still works. obsview ports appkit's gate to .NET.
-- Each public app keeps its own passcode gate. gcp-observability also takes
-  Google sign-in, from appkit, for the people on its list. health and finances
-  get the same next, and career and observability get Microsoft's
+- Each public app keeps its own passcode gate. gcp-observability, health and
+  finances also take Google sign-in, from appkit, for the people on each app's
+  list, and career and observability take Microsoft's (obsview has its own .NET
+  version). Each stays hidden until it is set up
   ([plan](plans/google-sign-in.md)).
 
 <details><summary>Speaker notes</summary>
 
 Walk a request through: DNS at Cloudflare points straight at the
 container app (it must stay DNS-only, or the managed certificate can't
-validate). The app wakes from zero, appkit's gate checks the passcode, and
+validate). The app wakes from zero, appkit's gate checks the passcode or sign-in, and
 FastAPI reads its documents from blob storage as its managed identity. There
 are no keys in config.
 
