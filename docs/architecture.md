@@ -256,7 +256,7 @@ flowchart LR
 - Each public app keeps its own passcode gate. gcp-observability, health and
   finances also take Google sign-in, from appkit, for the people on each app's
   list, and career and observability take Microsoft's (obsview has its own .NET
-  version). Each stays hidden until it is set up
+  version). Without its settings, an app shows only the passcode
   ([plan](plans/google-sign-in.md)).
 
 <details><summary>Speaker notes</summary>

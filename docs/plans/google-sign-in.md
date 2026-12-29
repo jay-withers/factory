@@ -91,7 +91,7 @@ None.
 | 5 | appkit | The Microsoft flow, beside the Google one | All, for career | [appkit#50](https://github.com/jay-withers/appkit/pull/50) | done |
 | 6 | career | The Microsoft button, routes and settings | All, there | [career#360](https://github.com/jay-withers/career/pull/360) | done, live |
 | 7 | observability | The Microsoft flow in .NET | All, there | [observability#249](https://github.com/jay-withers/observability/pull/249) | done, live |
-| 8 | (by hand) | The user stores the secret for health and finances, creates the two app registrations, and signs in to each | First | | waiting for the user |
+| 8 | (by hand) | The user stores the secret for health and finances, creates the two app registrations, and signs in to each | First | | done, signed in to all five by 2026-12-29 |
 | 9 | appkit, then every app | Remove the passcode | Replaces the fifth | | |
 
 Step 9 waits for the user's yes.
