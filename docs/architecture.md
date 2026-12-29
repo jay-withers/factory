@@ -483,7 +483,8 @@ flowchart LR
 
 The drill key exists so the backup can be tested on every run without the
 real key ever being online. Losing the drill key costs nothing. Losing the
-offline key only means restoring with the drill key instead.
+offline key leaves only the drill key, which lives in the app's own cloud: lose
+that project or vault as well and nothing opens the backups.
 
 </details>
 
