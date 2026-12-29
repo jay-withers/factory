@@ -45,6 +45,8 @@ still means up to a day of lost data and a rebuild by hand.
 - Fault tests in CI plus game days (user), over scheduled live chaos.
 - The standby is Azure Container Apps, on the shared environment.
 - Failback is by hand, so a recovering Google can't make traffic flap.
+- The standby offers Microsoft sign-in (user, 2026-12-29) as well as the passcode,
+  since Google's login may be down too. Set up as in career.
 - **health keeps its passcode**, so sign-in works when Google's doesn't. That
   exempts it from step 9 of [google-sign-in.md](google-sign-in.md).
 
@@ -78,7 +80,7 @@ flowchart LR
 - Save to Google first, with today's generation check, then copy to Azure with
   a short timeout. `gymlog.json` and `chat.json` are copied; the Garmin session
   isn't.
-- Each Azure blob's metadata holds its `gcs-generation`. Copies use `If-Match`
+- Each Azure blob's metadata holds its `gcs_generation`. Copies use `If-Match`
   and never replace a newer generation.
 - If Azure can't be reached the save still succeeds and logs `replica: behind`.
   An hourly `health replicate` job catches up.
@@ -87,13 +89,15 @@ flowchart LR
 **One writer.** One small blob, `writer.json`, says which cloud may write, for
 the log and the chat together. The standby sets it to `azure` before its first
 save of either. Google reads it before each save and refuses while it says
-`azure`. This covers Google being unreachable rather than dead. If Google can't
+`azure`. It takes over only if the Worker says Azure is active, so opening its address
+directly can't lock Google out. This covers Google being unreachable rather than dead. If Google can't
 read it, it asks the Worker which side is active, and saves only if the answer is
 Google. If neither answers, it refuses.
 
 **Failback.** A `health-failback` Cloud Run job freezes saves, checks the
 copies haven't diverged, copies Azure to Google, sets the writer to `gcp` and
-activates Google.
+activates Google. While it runs the writer is `failback`, and neither side saves.
+It can be run again after stopping at any point.
 
 **Cost:** pennies a month, checked 2026-12-29. A check a minute is about 43,000
 requests a month.
@@ -133,19 +137,20 @@ None.
 | --- | --- | --- | --- | --- | --- |
 | 1 | factory | This plan, and docs that say what losing the Google project does to the drill key |  | [factory#178](https://github.com/jay-withers/factory/pull/178) | merged 2026-12-29 |
 | 2 | cloudflare | An R2 bucket lock on `daily/health/` and `monthly/health/`, shorter than their expiry: today one token shared by three apps could delete every backup | Sixth | [cloudflare#68](https://github.com/jay-withers/cloudflare/pull/68) | merged 2026-12-29 |
-| 3 | health | `make restore-local`: decrypt a backup, check it and run the app on it | Sixth | [health#466](https://github.com/jay-withers/health/pull/466) | merged 2026-12-29, deploy held |
+| 3 | health | `make restore-local`: decrypt a backup, check it and run the app on it | Sixth | [health#466](https://github.com/jay-withers/health/pull/466) | merged 2026-12-29 |
 | 4 | github-repos | health's Azure identity, `rg-health-dev` and environment join, like career's. The user approves the held apply |  | [github-repos#224](https://github.com/jay-withers/github-repos/pull/224) | merged 2026-12-29 |
 | 5 | health | The standby's Terraform, as its own root with state in Azure so a Google outage can't block it |  | [health#467](https://github.com/jay-withers/health/pull/467) | merged 2026-12-29 |
-| 6 | health | The Azure store, copy on save (off until step 8's Worker answers the writer check), the writer check, `replicate`, `failback`, the alert and the fault tests | Second to fifth | | |
-| 7 | health | Deploy to Azure only after Google's smoke test passes, so one bad release can't break both | | | |
+| 6 | health | The Azure store, copy on save (off until step 8's Worker answers the writer check), the writer check, `replicate`, `failback`, the alert and the fault tests | Second to fifth | [health#468](https://github.com/jay-withers/health/pull/468), [health#469](https://github.com/jay-withers/health/pull/469) | merged 2026-12-29, switched off |
+| 7 | health | Deploy to Azure only after Google's smoke test passes, so one bad release can't break both. The standby's secrets from its Key Vault, Microsoft sign-in, and AI features that say they're unavailable | | | |
 | 8 | cloudflare | The Worker and its tests, on a temporary hostname, with a full drill | First | | |
 | 9 | cloudflare | Move `health.jaywithers.uk` from its DNS record to the Worker, on the user's yes | First | | |
 | 10 | gcp-observability, security-testing, observability | Leave the minute checks out of requests and SLOs; confirm scans still reach health; make obsview's heartbeat watch the standby's drift check | | | |
 | 11 | health, factory | The runbook, the game-day script, a quarterly reminder and the estate docs | All | | |
 
 By hand, by the user: the standby's secrets (the same passcode, so sessions
-survive), Workers permission on the Cloudflare token, and the Worker's admin
-and email secrets.
+survive), registering it for Microsoft sign-in, Workers permission on the
+Cloudflare token, the Worker's admin and email secrets, and that same admin token
+as health's `FAILOVER-ADMIN-TOKEN`.
 
 ## Risks and rollback
 
@@ -158,4 +163,5 @@ and email secrets.
   nothing.
 - **Undoing step 9:** restore the DNS record. Google may not renew the domain's
   certificate while DNS points elsewhere, so after a few months expect a wait.
-- **Undoing step 6:** a setting turns copying off, leaving health as it is now.
+- **Undoing step 6:** empty `failover_url`, merge and deploy. Stop the Worker failing over
+  first: the standby keeps an old log and would take saves on top of it.

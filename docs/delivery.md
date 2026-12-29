@@ -85,6 +85,8 @@ Repos with this flow:
   ([the plan](plans/health-failover.md)): a second Terraform root with Azure-held
   state, applied by its own `cd-terraform-standby`, so an Azure failure doesn't
   hold Google's releases. An open `terraform-pending` issue for either root does.
+  Its `failover_url` turns on copying saves there, an hourly `health-replicate` job and
+  an alert; health's README has the order to do it in.
 - observability: obsview (its dashboards app, which replaced Grafana), app +
   infra. Its `make deploy` sets the whole env with `--replace-env-vars`, so a
   container app secret leaves its env (deploy) before Terraform removes it
@@ -412,7 +414,7 @@ private run. It replaced the Azure Monitor and Cloud Monitoring alerts it can
 see ([the plan](plans/daily-estate-check.md)). The alerts on what it can't
 see still email: the landing zone's security and service-health alerts, the
 Log Analytics cap alerts, every budget, and health and finances' crash and
-missing-backup alerts. If no comment or close appears for days, the check
+missing-backup alerts, and health's for a stale Azure copy (off for now). If no comment or close appears for days, the check
 itself has stopped.
 
 **A hung job fails, and still tells you.** Every job in the shared workflows

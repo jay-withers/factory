@@ -307,6 +307,7 @@ environment, and repo-agent's README covers the rest.
 | `microsoft_client_id` (once set up) | career and observability `environments/dev.tfvars` | New tenant: run `make microsoft-sign-in` again, and set `TF_VAR_MICROSOFT_GUEST_OBJECT_IDS` for any guests |
 | `sttfstatedevcbe0`, `stlzstatedevcbe0` | azure-landingzone `*/backend.tf` (×4), terraform-root-aks `backends/dev.hcl` | New subscription (names derived from its ID) |
 | `google_runtime_account_id` | health `terraform/standby/terraform.tfvars` | health's Google runtime service account is recreated |
+| `replica` (the standby's container URL, tenant ID and client ID) | health `terraform/environments/dev.tfvars` | New tenant, or the standby is rebuilt |
 | `sttfsharedjw2` | See step 2, and health `terraform/standby/versions.tf` | Only if the old account still exists, which it does when the old subscription isn't deleted first |
 | `container_apps_default_domain`, `custom_domain_verification_id` | cloudflare `environments/dev.tfvars` | New Container Apps environment |
 | Organization ID `668995077740`, billing account `01B172-6360A2-5D15E2` | gcp-landingzone `bootstrap/terraform.tfvars` | New Google organization or billing account |
