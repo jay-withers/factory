@@ -614,7 +614,9 @@ GitHub environment. It sets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and
   sign-in, beside the passcode, by the user's decision of 2026-12-28:
   [plans/google-sign-in.md](plans/google-sign-in.md). It stays hidden until set
   up: Google's needs a secret and a restart, and Microsoft's a client ID in the
-  app's tfvars, applied by cd-terraform, then a cd-publish. EasyAuth was tried on
+  app's tfvars, applied by cd-terraform, then a cd-publish. health's Azure standby
+  has Microsoft's, as Google may be what is down; its client ID is in
+  `terraform/standby/terraform.tfvars` there. EasyAuth was tried on
   health and reverted on 2026-10-31 (health#118, azure-landingzone#68).
 - **Called workflows never exceed their caller's permissions.** `cd-tag`'s
   `publish` job grants `id-token: write` and `issues: write` so `cd-publish`'s
