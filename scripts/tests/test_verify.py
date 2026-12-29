@@ -41,6 +41,32 @@ class VerifyTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("no 'make test' target here", result.stdout)
 
+    def test_a_fix_whose_code_has_no_test_is_not_recorded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "MAKE"))}
+            for name in ("SANDBOX_RUNTIME", "RED_CHECK_SKIP"):
+                env.pop(name, None)
+            identity = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
+
+            def git(*args: str) -> None:
+                subprocess.run(["git", *args], cwd=tmp, env=env, check=True)
+
+            Path(tmp, "Makefile").write_text("test:\n\t@true\n", encoding="utf-8")
+            Path(tmp, "test_a.py").write_text("", encoding="utf-8")
+            git("init", "-q", "-b", "main")
+            git("add", "-A")
+            git(*identity, "commit", "-qm", "x")
+            git("update-ref", "refs/remotes/origin/main", "HEAD")
+            git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+            git("checkout", "-qb", "fix/x")
+            Path(tmp, "a.py").write_text("x = 1\n", encoding="utf-8")
+            result = subprocess.run(
+                [str(VERIFY)], cwd=tmp, env=env, capture_output=True, text=True, check=False
+            )
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("no new or changed test", result.stderr)
+        self.assertNotIn("verified tree", result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

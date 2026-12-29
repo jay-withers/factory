@@ -63,7 +63,7 @@ CATALOG.md                    generated repo list, imported by CLAUDE.md
   something that changes the build, gets a spec before any code: acceptance
   criteria as Given/When/Then, what's out of scope, and questions put to you
   only where your answer changes what gets built. The developer persona
-  makes each criterion a failing test first, the tester tests them blind
+  makes each criterion a failing test first, one at a time, the tester tests them blind
   as a floor, and the spec goes in the PR body. Work spanning several PRs
   gets a plan file instead, from [docs/plan-template.md](docs/plan-template.md).
 - **Quality gate.** Before a change leaves its worktree, persona subagents
@@ -72,8 +72,9 @@ CATALOG.md                    generated repo list, imported by CLAUDE.md
   diff gets the `code-review` skill (with `security`, `ops` and `ux` where the
   diff touches their area); a sweep's mechanical rollouts lean on the
   pilot's review. Claude then runs `scripts/verify.sh` (pre-commit,
-  `make lint`, the docs check, `make typecheck` where the repo has it, and
-  `make test`). A Claude Code hook refuses `git push` and `gh pr create`
+  `make lint`, the docs check, `make typecheck` where the repo has it,
+  `make test`, and `scripts/red-check.py`, which refuses a feature or fix
+  whose new tests also pass without it). A Claude Code hook refuses `git push` and `gh pr create`
   unless the commit being pushed is exactly what passed. The personas run
   under a second hook, `scripts/hooks/persona-guard.py`, that keeps them away
   from credentials and from anything that writes to GitHub or sends data
@@ -97,7 +98,7 @@ make login             # log gh in to GitHub if it isn't already, then sync
 make lint              # run all pre-commit hooks against every file
 make sync              # clone/fast-forward every repo, regenerate CATALOG.md (and the sandbox's denyWrite list)
 make task REPO=x BRANCH=feat/y   # create worktrees/x--feat-y, print its path (REPO=factory for this repo)
-make verify DIR=worktrees/x--feat-y  # lint, docs check, test; pushes are blocked until this passes
+make verify DIR=worktrees/x--feat-y  # lint, docs check, test, red check; pushes are blocked until this passes
 make docs-check        # broken links, paths and make targets in every clone's docs, the architecture deck's repo list, and the repo standard
 make standard-check    # every clone against docs/repo-standard.md (REPOS="a b" for some)
 make test              # this repo's own tests (the scripts')

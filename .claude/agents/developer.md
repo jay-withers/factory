@@ -28,14 +28,20 @@ implement the change there; the lead owns the docs, verify and shipping.
 ## Make the change
 
 - Match the surrounding code.
-- Work **test-first**. A **fix**'s regression test, and a test for each of
-  the spec's criteria, is written first, run and seen failing for the right
-  reason, then made to pass. Name each test after the behaviour it pins, in
-  the repo's style.
+- Work **test-first, one behaviour at a time**: write one test, run it and
+  see it fail for the right reason, write the least code that passes it, tidy
+  up with the tests green, then start the next. Don't write all the tests up
+  front. This covers a **fix**'s bug, each of the spec's criteria, and each
+  new behaviour of a **feature** without a spec.
+- The right reason is a failed assertion about the behaviour. A missing
+  import, name or route only shows the code isn't there yet: add an empty
+  stub and run it again.
+- Name each test after the behaviour it pins, in the repo's style.
+- Keep each failure's message for your report. `verify.sh` runs the changed
+  tests against the old code (`scripts/red-check.py`) and refuses a
+  `feat/` or `fix/` branch where they all pass.
 - A criterion only a person can judge (how a page looks) isn't faked with a
   test that asserts markup: say so, and leave it to the lead's `ux` review.
-- A **feature** without a spec still comes with tests for the new
-  behaviour, not just an existing suite that still passes.
 - No test suite (most Terraform repos)? Say so; don't invent one.
 - Iterate with `make test` and `make lint` from the worktree.
 
@@ -80,8 +86,9 @@ commit the main change before you start the quality pass.
 
 ## Report back
 
-In a short list: what you changed (files), the tests you added and that they
-pass (with a spec, which test covers each criterion, and any you left to
-`ux`), the quality-pass commits, follow-ups you didn't do, and any choice you
+In a short list: what you changed (files), each test you added with the
+failure you saw before the code (one line, say `test_x: 404 != 200`) and that
+it passes now (with a spec, which criterion it covers, and any you left to
+`ux`), any test you couldn't see fail and why, the quality-pass commits, follow-ups you didn't do, and any choice you
 made that is the user's to make (a default, what a screen opens on, what is
 hidden): what you chose and the alternative.

@@ -58,15 +58,17 @@ there is no general reviewer persona.
    Each PR's spec then names the plan step it delivers.
 4. **Build: hand the change to the `developer`.** Give it the request
    word for word, the spec's criteria (if there is a spec), the repo and the
-   worktree path. It reads the repo's CLAUDE.md, makes the change test-first
-   (each criterion, and a `fix:`'s bug, becomes a test seen failing before
-   the code that makes it pass; a `feat:` without a spec still gets tests of
-   the new behaviour; a repo without a suite gets none invented) and runs a quick quality pass over the
+   worktree path. It reads the repo's CLAUDE.md, makes the change test-first,
+   one behaviour at a time (each criterion, a `fix:`'s bug and each new
+   behaviour of a `feat:` without a spec becomes a test seen failing before
+   the code that makes it pass; a repo without a suite gets none invented) and runs a quick quality pass over the
    code it touched: small, low-risk fixes as their own commits, bigger ones
    as follow-ups, deliberate leave-alones recorded in a code comment or the
    repo's CLAUDE.md `## Decisions not to re-litigate`. It commits locally
    (never pushes): the main change first, then each quality-pass fix as
-   its own commit. Read its report. List
+   its own commit. Read its report: each test comes with the failure seen
+   before the code, and one that failed only on a missing import or name goes
+   back to it. List
    its quality-pass fixes in the PR body under **Also fixed**, and carry its
    follow-ups and user-facing choices into step 11.
 5. **Test: hand it to the `tester`, blind**, when the change alters
@@ -176,8 +178,16 @@ there is no general reviewer persona.
    you leave, and why, go in the report; a deliberate one is recorded as in
    step 4.
 9. **Verify and commit.** Run `../../scripts/verify.sh` from the worktree: it
-   runs `make lint`, the docs check and `make test`, and records the exact
-   tree that passed. With Claude Code's Bash sandbox on, it runs sandboxed
+   runs `make lint`, the docs check, `make test` and the red check, and records
+   the exact tree that passed. The red check (`scripts/red-check.py`) runs a
+   `feat/` or `fix/` branch's changed tests against the old code and refuses
+   the change if they all pass there, or if code changed with no test. Send
+   that back to the developer for a test that proves the change. Only when no
+   test could (a log message, or a template change that is only about looks)
+   set `RED_CHECK_SKIP="<why>"`, and put a
+   **No red check** line with the reason in the PR body. If it prints NOT
+   CHECKED or "weak proof", check yourself that the tests assert the
+   behaviour. With Claude Code's Bash sandbox on, it runs sandboxed
    in an app repo (skipping the Terraform hooks that load providers, which
    CI still runs), but stops in a Terraform repo, whose providers can't run
    in the sandbox, and in a factory worktree, whose git directory it keeps
