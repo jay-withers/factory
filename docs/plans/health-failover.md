@@ -131,16 +131,16 @@ None.
 
 | # | Repo | Change | Criteria it delivers | PR | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1 | factory | This plan, and docs that say what losing the Google project does to the drill key | | | in progress |
-| 2 | cloudflare | An R2 bucket lock on `daily/health/` and `monthly/health/`, shorter than their expiry: today one token shared by three apps could delete every backup | Sixth | | |
-| 3 | health | `make restore-local`: decrypt a backup, check it and run the app on it | Sixth | | |
-| 4 | github-repos | health's Azure identity, `rg-health-dev` and environment join, like career's. The user approves the held apply | | | |
-| 5 | health | The standby's Terraform, as its own root with state in Azure so a Google outage can't block it | | | |
+| 1 | factory | This plan, and docs that say what losing the Google project does to the drill key |  | [factory#178](https://github.com/jay-withers/factory/pull/178) | merged 2026-12-29 |
+| 2 | cloudflare | An R2 bucket lock on `daily/health/` and `monthly/health/`, shorter than their expiry: today one token shared by three apps could delete every backup | Sixth | [cloudflare#68](https://github.com/jay-withers/cloudflare/pull/68) | merged 2026-12-29 |
+| 3 | health | `make restore-local`: decrypt a backup, check it and run the app on it | Sixth | [health#466](https://github.com/jay-withers/health/pull/466) | merged 2026-12-29, deploy held |
+| 4 | github-repos | health's Azure identity, `rg-health-dev` and environment join, like career's. The user approves the held apply |  | [github-repos#224](https://github.com/jay-withers/github-repos/pull/224) | merged 2026-12-29 |
+| 5 | health | The standby's Terraform, as its own root with state in Azure so a Google outage can't block it |  | [health#467](https://github.com/jay-withers/health/pull/467) | merged 2026-12-29 |
 | 6 | health | The Azure store, copy on save (off until step 8's Worker answers the writer check), the writer check, `replicate`, `failback`, the alert and the fault tests | Second to fifth | | |
 | 7 | health | Deploy to Azure only after Google's smoke test passes, so one bad release can't break both | | | |
 | 8 | cloudflare | The Worker and its tests, on a temporary hostname, with a full drill | First | | |
 | 9 | cloudflare | Move `health.jaywithers.uk` from its DNS record to the Worker, on the user's yes | First | | |
-| 10 | gcp-observability, security-testing | Leave the minute checks out of requests and SLOs; confirm scans still reach health | | | |
+| 10 | gcp-observability, security-testing, observability | Leave the minute checks out of requests and SLOs; confirm scans still reach health; make obsview's heartbeat watch the standby's drift check | | | |
 | 11 | health, factory | The runbook, the game-day script, a quarterly reminder and the estate docs | All | | |
 
 By hand, by the user: the standby's secrets (the same passcode, so sessions

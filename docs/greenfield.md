@@ -288,7 +288,8 @@ apply, for the ghcr.io proxy. Then follow each one's README "First-time
 setup". Domain mappings are made by hand, and gcp-observability's security and
 delivery feeds need its GitHub App. After health's and gcp-observability's first
 apply, apply bootstrap again: its grants to their runtime accounts fail until
-those accounts exist.
+those accounts exist. health's Azure standby (`terraform/standby`) needs Azure steps
+5 and 6 first, and then health's Google runtime account, whose numeric ID it trusts.
 
 ### AWS
 
@@ -305,7 +306,8 @@ environment, and repo-agent's README covers the rest.
 | `TF_VAR_OPERATOR` (object ID, UPN, email) | github-repos `apply` environment secret, set by hand | New tenant |
 | `microsoft_client_id` (once set up) | career and observability `environments/dev.tfvars` | New tenant: run `make microsoft-sign-in` again, and set `TF_VAR_MICROSOFT_GUEST_OBJECT_IDS` for any guests |
 | `sttfstatedevcbe0`, `stlzstatedevcbe0` | azure-landingzone `*/backend.tf` (×4), terraform-root-aks `backends/dev.hcl` | New subscription (names derived from its ID) |
-| `sttfsharedjw2` | See step 2 | Only if the old account still exists, which it does when the old subscription isn't deleted first |
+| `google_runtime_account_id` | health `terraform/standby/terraform.tfvars` | health's Google runtime service account is recreated |
+| `sttfsharedjw2` | See step 2, and health `terraform/standby/versions.tf` | Only if the old account still exists, which it does when the old subscription isn't deleted first |
 | `container_apps_default_domain`, `custom_domain_verification_id` | cloudflare `environments/dev.tfvars` | New Container Apps environment |
 | Organization ID `668995077740`, billing account `01B172-6360A2-5D15E2` | gcp-landingzone `bootstrap/terraform.tfvars` | New Google organization or billing account |
 | Platform project number `729113118420` (in the Workload Identity provider's name) | github-repos `terraform.tfvars` (`pipeline_environments`' `gcp` blocks) | New platform project |

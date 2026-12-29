@@ -81,6 +81,10 @@ Repos with this flow:
   creates the secret and its accessor grant, and the user stores the value by
   hand, like the other secrets. `/mcp` answers 503 before the apply and 404
   until a value is stored. The rest of the app is unaffected either way.
+  health also has a standby on Azure, not in use yet
+  ([the plan](plans/health-failover.md)): a second Terraform root with Azure-held
+  state, applied by its own `cd-terraform-standby`, so an Azure failure doesn't
+  hold Google's releases. An open `terraform-pending` issue for either root does.
 - observability: obsview (its dashboards app, which replaced Grafana), app +
   infra. Its `make deploy` sets the whole env with `--replace-env-vars`, so a
   container app secret leaves its env (deploy) before Terraform removes it
@@ -195,6 +199,8 @@ Storage and secrets in Secret Manager), then downloaded, decrypted with the dril
 key, compared byte for byte and parsed, so every run proves its copy restores.
 `daily/<app>/<timestamp>/` is kept 30 days and `monthly/<app>/<yyyy-mm>/` a
 year, by R2 lifecycle rules in the cloudflare repo; nothing in the apps deletes.
+health's are also locked, a day short of that, so not even the R2 token can
+delete them early.
 
 - **A failed run** is a failed job, which obsview or gcp-observability shows
   and the daily estate check reports. For health and finances, the
@@ -246,7 +252,9 @@ reading as a failed deploy.
     Off Azure (health, finances, gcp-observability and gcp-landingzone on
     Google Cloud, repo-agent on AWS) there's no row: a `drift` issue
     stands in for it (v1.49.0+, see [What waits for
-    you](#what-waits-for-you-and-how-you-hear-about-it)).
+    you](#what-waits-for-you-and-how-you-hear-about-it)). health's Azure
+    standby does write rows, but its `gcp` topic makes their heartbeat read
+    `removed`, so nothing says if that check stops running.
   - **expiry**, nightly from observability: TLS on every custom domain.
   - **heartbeat**, daily from observability: one per Container Apps job,
     cadence learned from 30 days of system logs, so adding a job needs no
@@ -558,11 +566,11 @@ GitHub environment. It sets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and
 - **Delete locks: pipelines create, people remove.** Every consumer has
   **Resource Lock Creator** (custom role: `locks/read` + `locks/write`, no
   `delete`) on each of its `deploy_resource_groups`. Each store of record
-  (the resources already carrying `prevent_destroy`: career's and
-  market-agent's storage accounts) has a `CanNotDelete`
+  (the resources already carrying `prevent_destroy`: career's,
+  market-agent's and health's standby's storage accounts) has a `CanNotDelete`
   `azurerm_management_lock` beside it, as bootstrap's state accounts do.
-  Rule: a new `prevent_destroy` store gets a lock too. career's and
-  security-testing's Key Vaults are locked as well, since a re-run of
+  Rule: a new `prevent_destroy` store gets a lock too. career's,
+  security-testing's and health's standby's Key Vaults are locked as well, since a re-run of
   an old cd-terraform deleted career's on 2026-12-16. **Never use *Re-run* on
   cd-terraform:** it applies the old commit, undoing every change since. Start
   a new run instead. workflows v1.46.0+ refuses it, but not for a run
