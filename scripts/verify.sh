@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify a worktree before it ships (lint, docs check, type check, tests) and record the
+# Verify a worktree before it ships (lint, docs check, type check, tests, red check) and record the
 # exact tree that passed: require-verified.py refuses a push of any other tree.
 # Usage: ../../scripts/verify.sh from the worktree, or `make verify DIR=worktrees/<name>`.
 set -euo pipefail
@@ -84,6 +84,13 @@ if has_target test; then
   make test
 else
   echo "==> test: no 'make test' target here, skipped"
+fi
+
+echo "==> red check"
+if [[ -n "${base:-}" ]]; then
+  "$scripts/red-check.py" --base "$base" .
+else
+  echo "    no origin/HEAD to compare with: skipped"
 fi
 
 # A throwaway index, so the real one is left alone.

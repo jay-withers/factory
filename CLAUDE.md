@@ -39,8 +39,8 @@ ships as a PR in the repo it belongs to, through that repo's own CI and
   acceptance criteria, out of scope, and only the questions that change the
   build put to the user; a multi-PR programme gets a `docs/plans/` file
   from [docs/plan-template.md](docs/plan-template.md)), the `developer`
-  persona edits test-first (each criterion, and a fix's bug, a test seen
-  failing first)
+  persona edits test-first, one behaviour at a time (each criterion, a fix's
+  bug and each new behaviour a test seen failing first)
   and does a quick quality pass over the code it touched (small fixes ride
   along as their own commit; what's left on purpose goes in that repo's
   CLAUDE.md "Decisions not to re-litigate"), then, in parallel, the
@@ -67,8 +67,11 @@ ships as a PR in the repo it belongs to, through that repo's own CI and
 - **Nothing ships from a worktree unverified.** A `PreToolUse` hook in
   `.claude/settings.json` (`scripts/hooks/require-verified.py`) blocks
   `git push` and `gh pr create` under `worktrees/` unless HEAD's tree is the
-  one `scripts/verify.sh` last passed (lint, docs check, tests). Changed
-  something since? Verify again. Never work round it. Inside Claude Code's
+  one `scripts/verify.sh` last passed (lint, docs check, tests, red check).
+  The red check (`scripts/red-check.py`) refuses a `feat/` or `fix/` branch
+  whose code changed with no test, or whose changed tests all pass on the old
+  code; `RED_CHECK_SKIP="<why>"` skips it, with the reason in the PR body.
+  Changed something since? Verify again. Never work round it. Inside Claude Code's
   Bash sandbox, verify skips the Terraform hooks that load providers (CI
   still runs them). It refuses to run in a Terraform repo, because the
   sandbox blocks the Unix sockets providers need, or in a factory worktree,

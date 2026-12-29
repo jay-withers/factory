@@ -15,7 +15,7 @@ user's attention is kept for decisions only they can make.
 - **Majors are held** (`deploy-pending`), and every deploy is smoke-tested with
   rollback.
 - **Nothing leaves a worktree unverified.** A hook blocks pushes and PRs
-  until `scripts/verify.sh` (lint, docs check, tests) has passed on exactly that code,
+  until `scripts/verify.sh` (lint, docs check, tests, red check) has passed on exactly that code,
   and before it's committed each diff is reviewed in fresh contexts (the
   `code-review` skill, plus `ops`, `security` or `ux` subagents from
   `.claude/agents/` where the diff is in their area), and a user-facing

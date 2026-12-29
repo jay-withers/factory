@@ -280,7 +280,7 @@ side-effect-free `selfcheck` command for the same reason.
 ```mermaid
 flowchart TB
   ask(["you ask Claude, in factory"]) --> wt["worktree + branch<br/>edit, tests, docs, make run"]
-  wt --> verify["verify.sh<br/>lint, docs check, tests"]
+  wt --> verify["verify.sh<br/>lint, docs check, tests,<br/>red check"]
   verify --> pr["PR: required checks<br/>pre-commit, test, terraform-plan,<br/>container-build"]
   pr --> merge["squash merge"]
   merge --> tag["cd-tag: version tag"]
@@ -297,7 +297,8 @@ flowchart TB
 ```
 
 - **Nothing ships unverified.** A Claude Code hook blocks `git push` and
-  `gh pr create` unless the commit is exactly what `verify.sh` passed.
+  `gh pr create` unless the commit is exactly what `verify.sh` passed. For a
+  feature or fix, that includes its new tests failing on the old code.
 - **Merging is enough, unless the change is risky.** Releases deploy and
   Terraform applies. A major update waits in a `deploy-pending` issue, and a plan
   that deletes something, or touches the admin repos, in a `terraform-pending`
