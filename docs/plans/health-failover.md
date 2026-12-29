@@ -46,7 +46,9 @@ still means up to a day of lost data and a rebuild by hand.
 - The standby is Azure Container Apps, on the shared environment.
 - Failback is by hand, so a recovering Google can't make traffic flap.
 - The standby offers Microsoft sign-in (user, 2026-12-29) as well as the passcode,
-  since Google's login may be down too. Set up as in career.
+  since Google's login may be down too. Set up as in career. It doesn't offer Google:
+  appkit's gate holds one provider's sessions at a time. Someone signed in with Google
+  signs in again after a switch; a passcode session carries over.
 - **health keeps its passcode**, so sign-in works when Google's doesn't. That
   exempts it from step 9 of [google-sign-in.md](google-sign-in.md).
 
@@ -65,8 +67,10 @@ flowchart LR
 **Switching** (the Worker, in cloudflare)
 
 - Each minute it checks Google's `/ready`, which reads the real log. After 3
-  failures in a row, and only if the standby's `/readyz` passes, Azure becomes
-  active.
+  failures in a row, and only if the standby's `/takeover` answers 200 with exactly
+  `{"ready": true}`, Azure becomes active. `/readyz` isn't enough: it passes on an
+  empty log, and the placeholder image answers 200 to everything. A no can take
+  6 seconds or more, and no answer in time counts as one.
 - One Durable Object holds the active side. KV is only eventually consistent,
   so two requests could disagree.
 - It never switches back by itself or replays a save on the other side. Until
@@ -141,7 +145,7 @@ None.
 | 4 | github-repos | health's Azure identity, `rg-health-dev` and environment join, like career's. The user approves the held apply |  | [github-repos#224](https://github.com/jay-withers/github-repos/pull/224) | merged 2026-12-29 |
 | 5 | health | The standby's Terraform, as its own root with state in Azure so a Google outage can't block it |  | [health#467](https://github.com/jay-withers/health/pull/467) | merged 2026-12-29 |
 | 6 | health | The Azure store, copy on save (off until step 8's Worker answers the writer check), the writer check, `replicate`, `failback`, the alert and the fault tests | Second to fifth | [health#468](https://github.com/jay-withers/health/pull/468), [health#469](https://github.com/jay-withers/health/pull/469) | merged 2026-12-29, switched off |
-| 7 | health | Deploy to Azure only after Google's smoke test passes, so one bad release can't break both. The standby's secrets from its Key Vault, Microsoft sign-in, and AI features that say they're unavailable | | | |
+| 7 | health | Deploy to Azure only after Google's smoke test passes, so one bad release can't break both. The standby's secrets from its Key Vault, Microsoft sign-in, and AI features that say they're unavailable. Two PRs: the app, Terraform and make targets, then the deploy job once the user has stored the passcode and registered Microsoft sign-in | | | in progress |
 | 8 | cloudflare | The Worker and its tests, on a temporary hostname, with a full drill | First | | |
 | 9 | cloudflare | Move `health.jaywithers.uk` from its DNS record to the Worker, on the user's yes | First | | |
 | 10 | gcp-observability, security-testing, observability | Leave the minute checks out of requests and SLOs; confirm scans still reach health; make obsview's heartbeat watch the standby's drift check | | | |

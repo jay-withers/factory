@@ -304,7 +304,7 @@ environment, and repo-agent's README covers the rest.
 | Region `northeurope` | azure-landingzone `*/terraform.tfvars` and `variables.tf` defaults, github-repos `variables.tf` and `scripts/bootstrap-state.ps1` (market-agent's default is already `northeurope`) | New subscription refused the region (`bootstrap` moved to `northeurope`, 2026-12-15) |
 | Operator object ID (`eef251e7-…`) | azure-landingzone `bootstrap/terraform.tfvars` (×2) | New tenant |
 | `TF_VAR_OPERATOR` (object ID, UPN, email) | github-repos `apply` environment secret, set by hand | New tenant |
-| `microsoft_client_id` (once set up) | career and observability `environments/dev.tfvars` | New tenant: run `make microsoft-sign-in` again, and set `TF_VAR_MICROSOFT_GUEST_OBJECT_IDS` for any guests |
+| `microsoft_client_id` (once set up) | career and observability `environments/dev.tfvars`, health `terraform/standby/terraform.tfvars` | New tenant: run `make microsoft-sign-in` again, and set `TF_VAR_MICROSOFT_GUEST_OBJECT_IDS` for any guests |
 | `sttfstatedevcbe0`, `stlzstatedevcbe0` | azure-landingzone `*/backend.tf` (×4), terraform-root-aks `backends/dev.hcl` | New subscription (names derived from its ID) |
 | `google_runtime_account_id` | health `terraform/standby/terraform.tfvars` | health's Google runtime service account is recreated |
 | `replica` (the standby's container URL, tenant ID and client ID) | health `terraform/environments/dev.tfvars` | New tenant, or the standby is rebuilt |
