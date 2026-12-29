@@ -54,12 +54,13 @@ can call privately, as itself, with no key.
 | 3 | career | An Azure AI resource, and the app calling it as itself | career | [career#351](https://github.com/jay-withers/career/pull/351), [career#356](https://github.com/jay-withers/career/pull/356), [career#357](https://github.com/jay-withers/career/pull/357) | done |
 | 4 | aws-landingzone | Let repo-agent's role call the chosen models | repo-agent | [aws-landingzone#4](https://github.com/jay-withers/aws-landingzone/pull/4) | done |
 | 5 | repo-agent | Bedrock instead of DeepSeek | repo-agent | [repo-agent#255](https://github.com/jay-withers/repo-agent/pull/255) | done, live as v0.33.0 |
-| 6 | health, career, repo-agent | Remove the DeepSeek keys | No DeepSeek key | | |
-| 7 | appkit | Remove the unused `appkit.ai` | | | |
+| 6 | health, career, repo-agent | Remove the DeepSeek keys | No DeepSeek key | [health#463](https://github.com/jay-withers/health/pull/463) | health and repo-agent done; career's waits for the user to delete it from its Key Vault |
+| 7 | appkit | Remove the unused `appkit.ai` | | [appkit#53](https://github.com/jay-withers/appkit/pull/53) | done |
 
 ## Risks and rollback
 
 - **A different model writes differently.** Each app's output is compared on
   sample data before it switches. career's wasn't: only the app may call its
   model, so the first refresh after release is the test.
-- **Rollback:** until step 6, reverting an app's PR puts it back on DeepSeek.
+- **Rollback:** since step 6, going back to DeepSeek means reverting an app's PR
+  and setting a new key.
