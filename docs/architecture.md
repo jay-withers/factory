@@ -95,7 +95,7 @@ flowchart LR
 ```
 
 - health, finances and gcp-observability run on Google Cloud (slide 10), and
-  health has a standby on Azure, not in use yet;
+  health has a standby on Azure, which takes no traffic yet;
   repo-agent runs on AWS Lambda, on aws-landingzone's foundations; the
   other apps run on Azure.
 - **Foundations** are applied first and change rarely. **Workloads** are the
@@ -518,8 +518,9 @@ flowchart LR
 - **health and finances run here**, on Cloud Run, each in its own project:
   there's no shared environment to join. Their monitoring is gcp-observability plus
   Google's own crash and missing-backup alerts, not obsview.
-- **health has a standby on Azure**, built but not in use: a container app on the
-  shared environment with its own storage and Key Vault. Google will copy saves to
+- **health has a standby on Azure**, which takes no traffic yet: a container app on the
+  shared environment with its own storage and Key Vault. Each release reaches it once
+  Google's smoke test has passed. Google will copy saves to
   it with its own service account's token, so there is no stored key.
 - Every project's logs land in one log bucket in the observability project,
   with deploy events. gcp-observability reads them, and its scheduled
