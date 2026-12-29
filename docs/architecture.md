@@ -94,7 +94,8 @@ flowchart LR
   class terraform-root-aks,market-agent parked
 ```
 
-- health, finances and gcp-observability run on Google Cloud (slide 10);
+- health, finances and gcp-observability run on Google Cloud (slide 10), and
+  health has a standby on Azure, not in use yet;
   repo-agent runs on AWS Lambda, on aws-landingzone's foundations; the
   other apps run on Azure.
 - **Foundations** are applied first and change rarely. **Workloads** are the
@@ -473,7 +474,8 @@ flowchart LR
 - health and finances do the same from Cloud Run, with their documents in Cloud
   Storage buckets and their drill keys in Secret Manager.
 - Off Azure entirely, in R2, which the `cloudflare` repo manages. Retention is
-  R2 lifecycle rules, and nothing in the apps deletes.
+  R2 lifecycle rules, and nothing in the apps deletes. health's copies are also
+  locked until just before they expire.
 - **Every run proves its copy restores.** It reads the copy back, decrypts it
   with the drill key and compares it. A failure fails the job, which the
   daily estate check reports.
@@ -516,6 +518,9 @@ flowchart LR
 - **health and finances run here**, on Cloud Run, each in its own project:
   there's no shared environment to join. Their monitoring is gcp-observability plus
   Google's own crash and missing-backup alerts, not obsview.
+- **health has a standby on Azure**, built but not in use: a container app on the
+  shared environment with its own storage and Key Vault. Google will copy saves to
+  it with its own service account's token, so there is no stored key.
 - Every project's logs land in one log bucket in the observability project,
   with deploy events. gcp-observability reads them, and its scheduled
   workflows add costs, security findings and delivery. It uses nothing from
@@ -534,8 +539,9 @@ flowchart LR
 
 <details><summary>Speaker notes</summary>
 
-health and finances left Azure in December 2026. Nothing of health remains
-there; finances' old app stays until the old subscription goes, as the rollback.
+health and finances left Azure in December 2026. health's old app is gone, and its
+standby there is new, for when Google is down; finances' old app stays until the old
+subscription goes, as the rollback.
 
 </details>
 
