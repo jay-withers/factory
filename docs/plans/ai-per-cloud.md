@@ -52,8 +52,8 @@ can call privately, as itself, with no key.
 | 1 | health, gcp-landingzone | Gemini in health's own project | health | [health#454](https://github.com/jay-withers/health/pull/454), [gcp-landingzone#34](https://github.com/jay-withers/gcp-landingzone/pull/34) | done |
 | 2 | gcp-landingzone | Remove the unused shared project's code | | [gcp-landingzone#37](https://github.com/jay-withers/gcp-landingzone/pull/37) | done |
 | 3 | career | An Azure AI resource, and the app calling it as itself | career | [career#351](https://github.com/jay-withers/career/pull/351), [career#356](https://github.com/jay-withers/career/pull/356), [career#357](https://github.com/jay-withers/career/pull/357) | done |
-| 4 | aws-landingzone | Let repo-agent's role call the chosen models | repo-agent | [aws-landingzone#4](https://github.com/jay-withers/aws-landingzone/pull/4) | merged, waits for `make apply` by hand |
-| 5 | repo-agent | Bedrock instead of DeepSeek | repo-agent | [repo-agent#255](https://github.com/jay-withers/repo-agent/pull/255) | open, waits for step 4 |
+| 4 | aws-landingzone | Let repo-agent's role call the chosen models | repo-agent | [aws-landingzone#4](https://github.com/jay-withers/aws-landingzone/pull/4) | done |
+| 5 | repo-agent | Bedrock instead of DeepSeek | repo-agent | [repo-agent#255](https://github.com/jay-withers/repo-agent/pull/255) | done, live as v0.33.0 |
 | 6 | health, career, repo-agent | Remove the DeepSeek keys | No DeepSeek key | | |
 | 7 | appkit | Remove the unused `appkit.ai` | | | |
 
