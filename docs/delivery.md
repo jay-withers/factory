@@ -81,8 +81,10 @@ Repos with this flow:
   creates the secret and its accessor grant, and the user stores the value by
   hand, like the other secrets. `/mcp` answers 503 before the apply and 404
   until a value is stored. The rest of the app is unaffected either way.
-  health also has a standby on Azure, not in use yet
-  ([the plan](plans/health-failover.md)): a second Terraform root with Azure-held
+  health also has a standby on Azure, which nothing sends traffic to yet
+  ([the plan](plans/health-failover.md)). `cd-publish` deploys each release to it once
+  Google's smoke test has passed, as the app `health-standby`, with its own lock and
+  issues; `make deploy-standby` does it without Google. It has a second Terraform root with Azure-held
   state, applied by its own `cd-terraform-standby`, so an Azure failure doesn't
   hold Google's releases. An open `terraform-pending` issue for either root does.
   Its `failover_url` turns on copying saves there, an hourly `health-replicate` job and
@@ -128,7 +130,7 @@ unnoticed. So the shared `container-apps-deploy.yml` (workflows v1.13.0+)
 proves each deploy, for any repo whose Makefile has a `smoke` target. From
 workflows v1.42.0 each stage is its own job, so a run's graph shows
 `Gate (dev)`, then `Deploy` holding `Deploy`, `Test`, `Rollback` (skipped
-unless something failed) and `Report`, all under one per-repo lock so no
+unless something failed) and `Report`, all under one lock per repo, environment and `app` so no
 other deploy can land between them:
 
 1. `make deployed-tag` records the tag live now (nothing for Terraform's
@@ -169,7 +171,7 @@ smoke test passed. A rolled-back release still shows there as deployed.
 `Deployments_CL` (obsview's Deploys page) has the real outcome.
 
 Repos with it: health, finances, career, market-agent, observability
-(apps, most with jobs; health's and finances' are Cloud Run, below); security-testing (jobs).
+(apps, most with jobs; health's and finances' are Cloud Run, below, and health's standby a container app); security-testing (jobs).
 repo-agent's `make smoke` is its own: it runs `selfcheck` on the Lambda function.
 `scripts/smoke.sh` (and `smoke-cloud-run.sh`, below) lives in
 jay-withers/workflows, and each repo's
@@ -232,7 +234,8 @@ authored the tag) or `redeploy`
 trigger, commit, run URL and lead time. It runs whatever the outcome (from
 v1.42.0, in the separate `Report` job), unless a stage was cancelled, after
 the `deploy-failed` issue step, so a failed post turns the run red without
-reading as a failed deploy.
+reading as a failed deploy. health's standby is there as `health-standby`; its Google
+deploys aren't.
 
 - **It needs** `EVENTS_INGESTION_ENDPOINT` and `EVENTS_DCR_IMMUTABLE_ID` on the
   repo's `dev` environment and `Monitoring Metrics Publisher` on
