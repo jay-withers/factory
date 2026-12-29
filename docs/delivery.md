@@ -206,8 +206,9 @@ year, by R2 lifecycle rules in the cloudflare repo; nothing in the apps deletes.
   own `BACKUP-AGE-DRILL-KEY`. The backup job's `selfcheck` checks all three, so
   a missing one fails the smoke test and rolls the release back (finances'
   first deploy did exactly that).
-- **The owner's private key never goes to Azure, CI or a repository.** Losing
-  it loses nothing but the ability to restore without the drill key.
+- **The owner's private key never goes to Azure, CI or a repository.** The drill
+  key lives in the app's own project or vault, so if that is lost too, the
+  owner's key is the only one that opens the backups. Test it now and then.
 - The job is appkit's `appkit.backup`. Each app's `backup.py` only declares
   its documents, so a fix goes in appkit and reaches every app on its next
   appkit bump.

@@ -1,0 +1,161 @@
+# health: automatic failover, disaster recovery and chaos tests
+
+**Status:** in progress (approved by the user 2026-12-29)
+**Owner of decisions:** the user.
+
+## Why
+
+health runs in one Google region, with one instance and one data bucket. Bad
+saves are covered (versioning, 30-day soft delete, no bucket deletes) and an
+encrypted copy goes to Cloudflare R2 each night. Losing Google, or the account,
+still means up to a day of lost data and a rebuild by hand.
+
+## Outcome
+
+- Given Google stops serving health, when 3 checks a minute apart have failed
+  and the Azure standby is ready, then `health.jaywithers.uk` moves to the
+  standby and the user is emailed, all within about 5 minutes.
+- Given a save was reported as successful and copied, when failover happens,
+  then the standby shows it.
+- Given Azure can't be reached and Google is active, when the user saves, then the save succeeds on
+  Google, and an alert emails if the copy stays behind.
+- Given the standby has taken a save, when anything on Google tries to write
+  (including the Garmin and insight jobs), then it is refused, even if Google
+  can't reach Azure to check.
+- Given Google is back, when the user starts the failback, then the standby's
+  data is on Google and Google is active. If both sides hold saves the other
+  lacks, it stops and keeps both.
+- Given only an R2 backup and the owner's key, when the user runs one command,
+  then health runs on a laptop with that data.
+
+## Out of scope
+
+- finances and the other apps.
+- Scheduled chaos in the live app.
+- Both clouds taking writes at once.
+- AI, Garmin sync, the weekly email and backups on the standby.
+
+## Decisions
+
+- Automatic failover with almost no data loss (user), over a laptop restore
+  and rebuild.
+- A Cloudflare Worker switches traffic (user), over a DNS switch. Cloudflare
+  can then see health's traffic unencrypted. This is a router, not the app:
+  hosting apps on Cloudflare stays declined.
+- Fault tests in CI plus game days (user), over scheduled live chaos.
+- The standby is Azure Container Apps, on the shared environment.
+- Failback is by hand, so a recovering Google can't make traffic flap.
+- **health keeps its passcode**, so sign-in works when Google's doesn't. That
+  exempts it from step 9 of [google-sign-in.md](google-sign-in.md).
+
+## Design
+
+```mermaid
+flowchart LR
+  user(["browser, Claude"]) --> worker["Worker<br/>health.jaywithers.uk"]
+  worker -- "active" --> run["Cloud Run"]
+  worker -. "standby" .-> aca["Azure Container App"]
+  run --> gcs[("Google bucket")]
+  run -- "copy on each save" --> blob[("Azure blob")]
+  aca --> blob
+```
+
+**Switching** (the Worker, in cloudflare)
+
+- Each minute it checks Google's `/ready`, which reads the real log. After 3
+  failures in a row, and only if the standby's `/readyz` passes, Azure becomes
+  active.
+- One Durable Object holds the active side. KV is only eventually consistent,
+  so two requests could disagree.
+- It never switches back by itself or replays a save on the other side. Until
+  the switch, a failed request gets a short "try again shortly" page.
+- An admin route behind a token offers `status`, `drill` (treat Google as
+  down), `freeze` and `activate`. Which side is active is also readable without
+  the token, for the writer check.
+
+**Copying saves** (health's `store.py`)
+
+- Save to Google first, with today's generation check, then copy to Azure with
+  a short timeout. `gymlog.json` and `chat.json` are copied; the Garmin session
+  isn't.
+- Each Azure blob's metadata holds its `gcs-generation`. Copies use `If-Match`
+  and never replace a newer generation.
+- If Azure can't be reached the save still succeeds and logs `replica: behind`.
+  An hourly `health replicate` job catches up.
+- Google reaches Azure by workload identity federation, with no stored key.
+
+**One writer.** One small blob, `writer.json`, says which cloud may write, for
+the log and the chat together. The standby sets it to `azure` before its first
+save of either. Google reads it before each save and refuses while it says
+`azure`. This covers Google being unreachable rather than dead. If Google can't
+read it, it asks the Worker which side is active, and saves only if the answer is
+Google. If neither answers, it refuses.
+
+**Failback.** A `health-failback` Cloud Run job freezes saves, checks the
+copies haven't diverged, copies Azure to Google, sets the writer to `gcp` and
+activates Google.
+
+**Cost:** pennies a month, checked 2026-12-29. A check a minute is about 43,000
+requests a month.
+
+| Service | Free allowance |
+| --- | --- |
+| Workers | 100,000 requests a day, 10 ms CPU each, 5 cron triggers an account |
+| Durable Objects | included in the free Workers plan, within its limits |
+| Cloud Run | 2 million requests and 180,000 vCPU-seconds a month; an idle instance is free when the minimum is none |
+| Container Apps | 2 million requests and 180,000 vCPU-seconds a month, shared with the other Azure apps |
+
+## Chaos tests
+
+**In CI, on every PR.** Every test asserts one rule: *a save reported as
+successful is never silently lost*. Faults: storage errors and timeouts on
+either cloud, a crash between the save and the copy, copies out of order,
+Google returning after Azure took over (with and without access to Azure), a
+chat message as the standby's first save, a missing secret; and in the Worker,
+flapping checks, both sides down and a save failing part-way.
+
+**Game days**, one a quarter, started by the user. Before each, take a fresh
+backup, check the copy is current and have the undo ready.
+
+1. `drill` a failover, log a set on Azure, fail back and find it.
+2. Restore the newest R2 backup on a laptop with the owner's key, timed.
+3. Remove Google's access to the Azure copy: saves work, the alert arrives, and
+   the copy catches up once access is back.
+4. Release a broken version: it rolls back without a failover.
+
+## Open questions
+
+None.
+
+## Steps
+
+| # | Repo | Change | Criteria it delivers | PR | Status |
+| --- | --- | --- | --- | --- | --- |
+| 1 | factory | This plan, and docs that say what losing the Google project does to the drill key | | | in progress |
+| 2 | cloudflare | An R2 bucket lock on `daily/health/` and `monthly/health/`, shorter than their expiry: today one token shared by three apps could delete every backup | Sixth | | |
+| 3 | health | `make restore-local`: decrypt a backup, check it and run the app on it | Sixth | | |
+| 4 | github-repos | health's Azure identity, `rg-health-dev` and environment join, like career's. The user approves the held apply | | | |
+| 5 | health | The standby's Terraform, as its own root with state in Azure so a Google outage can't block it | | | |
+| 6 | health | The Azure store, copy on save (off until step 8's Worker answers the writer check), the writer check, `replicate`, `failback`, the alert and the fault tests | Second to fifth | | |
+| 7 | health | Deploy to Azure only after Google's smoke test passes, so one bad release can't break both | | | |
+| 8 | cloudflare | The Worker and its tests, on a temporary hostname, with a full drill | First | | |
+| 9 | cloudflare | Move `health.jaywithers.uk` from its DNS record to the Worker, on the user's yes | First | | |
+| 10 | gcp-observability, security-testing | Leave the minute checks out of requests and SLOs; confirm scans still reach health | | | |
+| 11 | health, factory | The runbook, the game-day script, a quarterly reminder and the estate docs | All | | |
+
+By hand, by the user: the standby's secrets (the same passcode, so sessions
+survive), Workers permission on the Cloudflare token, and the Worker's admin
+and email secrets.
+
+## Risks and rollback
+
+- **Lost saves:** if Azure was unreachable for the last saves *and* Google then
+  fails, the standby lacks them. The alert limits how long that can last, and
+  failback finds it.
+- **Cloudflare becomes a dependency.** The direct Cloud Run address still
+  works, and goes in the runbook.
+- **A false switch** needs 3 failures and a ready standby, and failback loses
+  nothing.
+- **Undoing step 9:** restore the DNS record. Google may not renew the domain's
+  certificate while DNS points elsewhere, so after a few months expect a wait.
+- **Undoing step 6:** a setting turns copying off, leaving health as it is now.
