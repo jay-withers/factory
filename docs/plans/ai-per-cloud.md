@@ -5,8 +5,8 @@
 
 ## Why
 
-career and repo-agent call DeepSeek, which stores personal data in China and may
-train on it, and each needs an API key. Each app's own cloud offers models it
+The apps called DeepSeek, which stores personal data in China and may
+train on it, and each needed an API key. Each app's own cloud offers models it
 can call privately, as itself, with no key.
 
 ## Outcome
@@ -38,14 +38,12 @@ can call privately, as itself, with no key.
   as `gpt-6-luna` are out of reach. Microsoft's MAI-Thinking-1 is listed at a
   higher price, with no EU-only option. Azure retires `gpt-5.4-nano` on
   2027-09-21.
+- **repo-agent: `gpt-oss-120b` in London**, OpenAI's open-weight model. On a
+  sample digest Nova Micro and Nova Lite couldn't rank the findings, and the
+  smaller `gpt-oss-20b` sent invalid JSON one time in eight. A run costs about
+  $0.002.
 - **`appkit.ai` goes.** career's client speaks another API, so health would be
   its only user, and health has its own.
-
-## Open questions
-
-- **repo-agent's model.** Nova Micro and Nova Lite run in London itself.
-  Claude Haiku 5.5 does too, but is billed through AWS Marketplace. Settled in
-  step 5 by trying them on a sample digest.
 
 ## Steps
 
@@ -53,9 +51,9 @@ can call privately, as itself, with no key.
 | --- | --- | --- | --- | --- | --- |
 | 1 | health, gcp-landingzone | Gemini in health's own project | health | [health#454](https://github.com/jay-withers/health/pull/454), [gcp-landingzone#34](https://github.com/jay-withers/gcp-landingzone/pull/34) | done |
 | 2 | gcp-landingzone | Remove the unused shared project's code | | [gcp-landingzone#37](https://github.com/jay-withers/gcp-landingzone/pull/37) | done |
-| 3 | career | An Azure AI resource, and the app calling it as itself | career | [career#351](https://github.com/jay-withers/career/pull/351), [career#356](https://github.com/jay-withers/career/pull/356), [career#357](https://github.com/jay-withers/career/pull/357) | merged, first real reply not yet seen |
-| 4 | aws-landingzone | Let repo-agent's role call the chosen models | repo-agent | | |
-| 5 | repo-agent | Bedrock instead of DeepSeek | repo-agent | | |
+| 3 | career | An Azure AI resource, and the app calling it as itself | career | [career#351](https://github.com/jay-withers/career/pull/351), [career#356](https://github.com/jay-withers/career/pull/356), [career#357](https://github.com/jay-withers/career/pull/357) | done |
+| 4 | aws-landingzone | Let repo-agent's role call the chosen models | repo-agent | [aws-landingzone#4](https://github.com/jay-withers/aws-landingzone/pull/4) | done |
+| 5 | repo-agent | Bedrock instead of DeepSeek | repo-agent | [repo-agent#255](https://github.com/jay-withers/repo-agent/pull/255) | done, live as v0.33.0 |
 | 6 | health, career, repo-agent | Remove the DeepSeek keys | No DeepSeek key | | |
 | 7 | appkit | Remove the unused `appkit.ai` | | | |
 
