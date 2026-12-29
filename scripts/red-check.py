@@ -160,7 +160,9 @@ def up_to(root: Path, path: str, pattern: str) -> Path | None:
 
 def unittest_result(code: int, out: str) -> str:
     if code == 0:
-        return "green"
+        ran = re.search(r"^Ran (\d+) test", out, re.M)
+        skipped = re.search(r"^OK \(.*skipped=(\d+)", out, re.M)
+        return "none" if ran and skipped and ran[1] == skipped[1] else "green"
     if code == 124:
         return "red"
     failures = [
@@ -186,7 +188,8 @@ def pytest_result(code: int, report: Path) -> str:
         return "red"
     if failures or root.find(".//error") is not None:
         return "load"
-    return "green" if root.find(".//testcase") is not None else "none"
+    ran = any(case.find("skipped") is None for case in root.iter("testcase"))
+    return "green" if ran else "none"
 
 
 def go_result(code: int, out: str) -> str:

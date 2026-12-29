@@ -251,6 +251,17 @@ class ClassifyTests(unittest.TestCase):
     def test_a_hang_on_the_old_code_is_a_failure(self):
         self.assertEqual(load().unittest_result(124, "timed out"), "red")
 
+    def test_skipped_tests_do_not_count_as_passes(self):
+        rc = load()
+        self.assertEqual(rc.unittest_result(0, "Ran 2 tests in 0.1s\n\nOK (skipped=2)"), "none")
+        self.assertEqual(rc.unittest_result(0, "Ran 2 tests in 0.1s\n\nOK (skipped=1)"), "green")
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp, "r.xml")
+            report.write_text("<s><testcase><skipped/></testcase></s>")
+            self.assertEqual(rc.pytest_result(0, report), "none")
+            report.write_text("<s><testcase><skipped/></testcase><testcase/></s>")
+            self.assertEqual(rc.pytest_result(0, report), "green")
+
     def test_vitest_files_run_once_per_package(self):
         rc = load()
         with tempfile.TemporaryDirectory() as tmp:
