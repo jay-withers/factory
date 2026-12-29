@@ -581,22 +581,29 @@ GitHub environment. It sets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and
   refuses while another Terraform run is in progress. azure-landingzone and
   gcp-landingzone take the component as an input, and their `bootstrap`
   components are unlocked locally.
-- **The operator's identifiers are pipeline variables, not code.**
+- **The operator's identifiers are environment secrets, not code or variables.**
+  Actions prints variables in its public logs, and masks secrets.
   github-repos' `var.operator` (Entra object ID, UPN, alert email) sets
   `TF_VAR_KEY_VAULT_ADMINISTRATOR_OBJECT_IDS`, `TF_VAR_ADMINISTRATOR_OBJECT_ID`
-  and `TF_VAR_ALERT_EMAIL_ADDRESS` on the `dev` environment of every consumer with `deploy_resource_groups`.
-  `terraform-deploy.yml` (v1.20.0+) exports every `TF_VAR_*` Actions variable
-  to Terraform, lower-casing the name after the prefix (GitHub stores it
-  upper-cased). The consumers declare these variables required, so a missing
+  and `TF_VAR_ALERT_EMAIL_ADDRESS` on the `dev` environment of every consumer with `deploy_resource_groups`,
+  and wherever `pipeline_environments` sets `operator_secrets`
+  (azure-landingzone's `apply` and terraform-root-aks among them).
+  `terraform-deploy.yml` (v1.51.0+) reads those, `TF_VAR_OPERATOR` and
+  `TF_VAR_MICROSOFT_GUEST_OBJECT_IDS`, by name, so a new one needs a change there
+  and its caller must pass `secrets: inherit`. Any other `TF_VAR_*` variable
+  still reaches Terraform, in plain sight. Masking covers logs, not
+  plan comments or `terraform-pending` issues, so the Terraform variables are also
+  `sensitive` unless they are `for_each` keys. The consumers declare these variables required, so a missing
   one fails the plan rather than dropping a grant. github-repos itself reads
   `TF_VAR_OPERATOR` from its `apply` environment, set by hand. A
-  local plan needs the same values exported (`gh variable list --env dev`).
-  azure-landingzone still keeps them in its tfvars. terraform-root-aks gets
-  them from `pipeline_environments`' `operator_variables`.
+  local plan needs the same values exported, and GitHub won't show them again.
+  azure-landingzone's `bootstrap` still keeps the object ID in its tfvars.
 - **People sign in inside each app, never through EasyAuth or IAP.** The apps on
-  Google Cloud are getting Google sign-in and the ones on Azure Microsoft
+  Google Cloud have Google sign-in and the ones on Azure Microsoft
   sign-in, beside the passcode, by the user's decision of 2026-12-28:
-  [plans/google-sign-in.md](plans/google-sign-in.md). EasyAuth was tried on
+  [plans/google-sign-in.md](plans/google-sign-in.md). It stays hidden until set
+  up: Google's needs a secret and a restart, and Microsoft's a client ID in the
+  app's tfvars, applied by cd-terraform, then a cd-publish. EasyAuth was tried on
   health and reverted on 2026-10-31 (health#118, azure-landingzone#68).
 - **Called workflows never exceed their caller's permissions.** `cd-tag`'s
   `publish` job grants `id-token: write` and `issues: write` so `cd-publish`'s
