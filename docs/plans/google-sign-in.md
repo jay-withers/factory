@@ -87,11 +87,11 @@ None.
 | 1 | appkit | The Google flow and a session that names its person, beside the passcode gate | All, for the Python apps | [appkit#47](https://github.com/jay-withers/appkit/pull/47) | done, v0.11.0 |
 | 2 | gcp-observability | The button, the routes, the secret's container and `make secrets` | All, here | [gcp-observability#32](https://github.com/jay-withers/gcp-observability/pull/32) | done, live |
 | 3 | (by hand) | The user makes the OAuth client and stores the first secret, then signs in | First, second | | done, signed in 2026-12-28 |
-| 4 | health, finances | The same as step 2 | All, there | | in progress |
-| 5 | appkit | The Microsoft flow, beside the Google one | All, for career | | |
-| 6 | career | The Microsoft button, routes and settings | All, there | | |
-| 7 | observability | The Microsoft flow in .NET | All, there | | |
-| 8 | (by hand) | The user stores the secret for health and finances, creates the two app registrations, and signs in to each | First | | |
+| 4 | health, finances | The same as step 2 | All, there | [health#457](https://github.com/jay-withers/health/pull/457), [finances#386](https://github.com/jay-withers/finances/pull/386) | done, live |
+| 5 | appkit | The Microsoft flow, beside the Google one | All, for career | [appkit#50](https://github.com/jay-withers/appkit/pull/50) | done |
+| 6 | career | The Microsoft button, routes and settings | All, there | [career#360](https://github.com/jay-withers/career/pull/360) | done, live |
+| 7 | observability | The Microsoft flow in .NET | All, there | [observability#249](https://github.com/jay-withers/observability/pull/249) | done, live |
+| 8 | (by hand) | The user stores the secret for health and finances, creates the two app registrations, and signs in to each | First | | waiting for the user |
 | 9 | appkit, then every app | Remove the passcode | Replaces the fifth | | |
 
 Step 9 waits for the user's yes.

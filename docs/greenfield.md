@@ -159,8 +159,9 @@ rule, and those come from azure-container-apps. But azure-container-apps
 keeps its state in a container that github-repos creates. Break the cycle by
 creating only that container first.
 
-1. Set `TF_VAR_OPERATOR` on github-repos' `apply` environment by hand, with
-   the new object ID and UPN (same JSON shape as now). Export the same value
+1. Set the `TF_VAR_OPERATOR` secret on github-repos' `apply` environment by
+   hand, with the new object ID and UPN (its `terraform/README.md` has the JSON
+   shape). Export the same value
    locally.
 2. Apply only the container:
 
@@ -176,7 +177,7 @@ and need an `import`.
 
 ### 5. azure-container-apps
 
-Export the operator variables that step 6 will later set on its `dev`
+Export the operator values that step 6 will later set as secrets on its `dev`
 environment: `TF_VAR_alert_email_address`. Set `budget_start_date` to the
 current month, then run `make apply ENV=dev`. It creates `rg-platform-dev`,
 the environment, Log Analytics and the events rule. You'll need its default
@@ -207,7 +208,7 @@ Then `make apply`, locally, as yourself. This one apply:
   grants;
 - points every repo's `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and
   `AZURE_SUBSCRIPTION_ID` at the new tenant;
-- sets the operator `TF_VAR_*` and events variables;
+- sets the operator `TF_VAR_*` secrets and the events variables;
 - sets the `apply` environments for itself, azure-landingzone and AKS.
 
 Now push cloudflare's old state into the container this apply just made
@@ -301,7 +302,8 @@ environment, and repo-agent's README covers the rest.
 | --- | --- | --- |
 | Region `northeurope` | azure-landingzone `*/terraform.tfvars` and `variables.tf` defaults, github-repos `variables.tf` and `scripts/bootstrap-state.ps1` (market-agent's default is already `northeurope`) | New subscription refused the region (`bootstrap` moved to `northeurope`, 2026-12-15) |
 | Operator object ID (`eef251e7-…`) | azure-landingzone `bootstrap/terraform.tfvars` (×2) | New tenant |
-| `TF_VAR_OPERATOR` (object ID, UPN, email) | github-repos `apply` environment, set by hand | New tenant |
+| `TF_VAR_OPERATOR` (object ID, UPN, email) | github-repos `apply` environment secret, set by hand | New tenant |
+| `microsoft_client_id` (once set up) | career and observability `environments/dev.tfvars` | New tenant: run `make microsoft-sign-in` again, and set `TF_VAR_MICROSOFT_GUEST_OBJECT_IDS` for any guests |
 | `sttfstatedevcbe0`, `stlzstatedevcbe0` | azure-landingzone `*/backend.tf` (×4), terraform-root-aks `backends/dev.hcl` | New subscription (names derived from its ID) |
 | `sttfsharedjw2` | See step 2 | Only if the old account still exists, which it does when the old subscription isn't deleted first |
 | `container_apps_default_domain`, `custom_domain_verification_id` | cloudflare `environments/dev.tfvars` | New Container Apps environment |
