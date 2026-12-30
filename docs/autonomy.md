@@ -77,7 +77,8 @@ Writing the spec (`/change` step 3) is where these surface: draft the
 Given/When/Then criteria first, and the gaps that would change the build are
 the questions. Put every open question in one AskUserQuestion up front, then run to the end.
 Don't ask for approval of a plan once the direction has been chosen.
-`/grill` is the exception: the user starts it to be asked, in rounds.
+`/grill` is the exception: a big idea with its main decisions still open gets
+questions in rounds.
 
 ## Decide, but say so
 
