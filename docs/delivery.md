@@ -319,10 +319,9 @@ deploys aren't.
 - **Spend has three alarms, none of which stops anything:** a `running`
   session row, which the daily estate check reports, azure-landingzone governance's
   Cost Management anomaly alert (a day well outside the pattern), and its
-  subscription budget (50/80/100% actual, 100% forecast). The budget is $150,
-  the Visual Studio credit, whose spending limit is the only hard stop today.
-  On a pay-as-you-go subscription there is none, so set `monthly_budget` to a
-  real figure when the credit ends.
+  subscription budget (50/80/100% actual, 100% forecast). The budget is
+  10 a month in the billing currency (GBP), set by `monthly_budget`. The
+  subscription has no spending limit behind it, so nothing is a hard stop.
 
 ## What waits for you, and how you hear about it
 
