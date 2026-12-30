@@ -101,8 +101,8 @@ flowchart LR
 - **Foundations** are applied first and change rarely. **Workloads** are the
   apps, each with its own Terraform, image and CD. **Shared tooling** is
   consumed by nearly every repo, so a change there reaches everywhere.
-- Everything is one person's estate, on one Visual Studio subscription with a
-  $150/month credit. Most of it scales to zero.
+- Everything is one person's estate, on one personal Azure subscription with a
+  £10/month budget alert. Most of it scales to zero.
 - Dashed boxes are parked: terraform-root-aks (AKS) and market-agent are kept,
   but nothing is being done with them.
 
@@ -449,8 +449,7 @@ waiting for you". The digest for "here's what drifted this
 week", including any Renovate PR stuck for five days.
 
 Spend has three alarms (a running billable session, a cost anomaly, the
-budget), but only the Visual Studio credit's spending limit actually stops
-anything.
+budget), and none of them stops anything.
 
 </details>
 

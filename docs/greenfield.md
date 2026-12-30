@@ -316,7 +316,7 @@ environment, and repo-agent's README covers the rest.
 | `jaywithers-platform`, `jaywithers-health-dev`, `jaywithers-finances-dev`, `jaywithers-observability-dev`, `jaywithers-tfstate` | gcp-landingzone `bootstrap/terraform.tfvars` and `foundation/terraform.tfvars`, the bucket also in `bootstrap/versions.tf`'s and `foundation/versions.tf`'s backend blocks (and the gcloud steps in its README); the platform project's, health's, finances' and observability's service accounts, and the events project, also in github-repos `terraform.tfvars` (`pipeline_environments`) | Never reusable once deleted: a new organization needs new IDs |
 | AWS account `346899848944` | aws-landingzone `environments/dev.tfvars` | New AWS account |
 | S3 bucket `jaywithers-tfstate` (globally unique) | aws-landingzone `environments/dev.tfvars`, `versions.tf` and `Makefile`, repo-agent `backends/dev.hcl` | New AWS account, while the old bucket exists |
-| `monthly_budget = 10` | azure-landingzone `governance/terraform.tfvars`; observability's obsview `BUDGET` setting (default 150) | A subscription without the Visual Studio credit: set what you'd pay, since nothing stops spend there |
+| `monthly_budget = 10` | azure-landingzone `governance/terraform.tfvars`; observability's obsview `BUDGET` setting (default 10), kept equal | A subscription without the Visual Studio credit: set what you'd pay, since nothing stops spend there |
 
 These don't change:
 
