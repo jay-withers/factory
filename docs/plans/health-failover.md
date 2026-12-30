@@ -75,6 +75,8 @@ flowchart LR
   so two requests could disagree.
 - It never switches back by itself or replays a save on the other side. Until
   the switch, a failed request gets a short "try again shortly" page.
+- Each failed check also asks the standby, which wakes it: a cold start took more than 30
+  seconds in the first drill.
 - An admin route behind a token offers `status`, `drill` (treat Google as
   down), `freeze` and `activate`. Which side is active is also readable without
   the token, for the writer check.
@@ -131,9 +133,29 @@ backup, check the copy is current and have the undo ready.
    the copy catches up once access is back.
 4. Release a broken version: it rolls back without a failover.
 
+## Drill, 30 December 2026
+
+On `health-next.jaywithers.uk`, while `health.jaywithers.uk` still went straight to Google.
+
+| Tested | Result |
+| --- | --- |
+| Move to Azure by itself | 3 min 20 s after `drill` |
+| Emails | Refused by Resend until sent from `jaywithers.uk` (cloudflare#71) |
+| Save on Azure, then Google refuses | Yes. Google keeps saving until the first save on Azure |
+| `health-failback` | 23 s, and the Azure save was on Google |
+
+Learnt: sign in to the temporary name with the passcode, and check the address bar before
+saving. The first test save went to Google by mistake.
+
 ## Open questions
 
-None.
+Before step 9:
+
+- The sign-in page on Azure twice took more than 15 seconds. Is that only the cold start?
+- The Worker's free 100,000 requests a day cover its public and its own address, so a flood
+  could take both down. A rate limit is proposed.
+- PR plans in cloudflare use the token that applies, which can replace the Worker. A
+  read-only token for plans is proposed.
 
 ## Steps
 
@@ -144,9 +166,9 @@ None.
 | 3 | health | `make restore-local`: decrypt a backup, check it and run the app on it | Sixth | [health#466](https://github.com/jay-withers/health/pull/466) | merged 2026-12-29 |
 | 4 | github-repos | health's Azure identity, `rg-health-dev` and environment join, like career's. The user approves the held apply |  | [github-repos#224](https://github.com/jay-withers/github-repos/pull/224) | merged 2026-12-29 |
 | 5 | health | The standby's Terraform, as its own root with state in Azure so a Google outage can't block it |  | [health#467](https://github.com/jay-withers/health/pull/467) | merged 2026-12-29 |
-| 6 | health | The Azure store, copy on save (off until step 8's Worker answers the writer check), the writer check, `replicate`, `failback`, the alert and the fault tests | Second to fifth | [health#468](https://github.com/jay-withers/health/pull/468), [health#469](https://github.com/jay-withers/health/pull/469) | merged 2026-12-29, switched off |
+| 6 | health | The Azure store, copy on save (off until step 8's Worker answers the writer check), the writer check, `replicate`, `failback`, the alert and the fault tests | Second to fifth | [health#468](https://github.com/jay-withers/health/pull/468), [health#469](https://github.com/jay-withers/health/pull/469) | merged 2026-12-29, switched on by health#472 |
 | 7 | health | Deploy to Azure only after Google's smoke test passes, so one bad release can't break both. The standby's secrets from its Key Vault, Microsoft sign-in, and AI features that say they're unavailable. The user stored the passcode and registered Microsoft sign-in |  | [health#470](https://github.com/jay-withers/health/pull/470), [workflows#159](https://github.com/jay-withers/workflows/pull/159), [health#471](https://github.com/jay-withers/health/pull/471) | merged 2026-12-29 |
-| 8 | cloudflare | The Worker and its tests, on a temporary hostname, with a full drill | First | | |
+| 8 | cloudflare | The Worker and its tests, on a temporary hostname, with a full drill | First | [cloudflare#69](https://github.com/jay-withers/cloudflare/pull/69), [github-repos#226](https://github.com/jay-withers/github-repos/pull/226), [health#472](https://github.com/jay-withers/health/pull/472), [cloudflare#71](https://github.com/jay-withers/cloudflare/pull/71) | done 2026-12-30, [drill](#drill-30-december-2026) passed |
 | 9 | cloudflare | Move `health.jaywithers.uk` from its DNS record to the Worker, on the user's yes | First | | |
 | 10 | gcp-observability, security-testing, observability | Leave the minute checks out of requests and SLOs; confirm scans still reach health; make obsview's heartbeat watch the standby's drift check, and stop its health card, deploy SLO and delivery view counting the standby's deploys as health's | | | |
 | 11 | health, factory | The runbook, the game-day script, a quarterly reminder and the estate docs | All | | |

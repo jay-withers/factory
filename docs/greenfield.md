@@ -37,7 +37,7 @@ Azure and start fresh would try to create them again:
 
 - **github-repos:** every repository, ruleset and environment. Download its
   blob from `sttfsharedjw` (container `github-repos`, `terraform.tfstate`).
-- **cloudflare:** the DNS records and the backup bucket. Download its blob
+- **cloudflare:** the DNS records, the backup bucket and health's failover Worker. Download its blob
   (container `cloudflare`, `dev.terraform.tfstate`).
 
 Every other root manages only Azure resources, so it starts fresh. The Google
@@ -310,6 +310,7 @@ environment, and repo-agent's README covers the rest.
 | `replica` (the standby's container URL, tenant ID and client ID) | health `terraform/environments/dev.tfvars` | New tenant, or the standby is rebuilt |
 | `sttfsharedjw2` | See step 2, and health `terraform/standby/versions.tf` | Only if the old account still exists, which it does when the old subscription isn't deleted first |
 | `container_apps_default_domain`, `custom_domain_verification_id` | cloudflare `environments/dev.tfvars` | New Container Apps environment |
+| `health_failover.google_origin` (health's `run.app` address) | cloudflare `environments/dev.tfvars` | health's Google project or service is recreated |
 | Organization ID `668995077740`, billing account `01B172-6360A2-5D15E2` | gcp-landingzone `bootstrap/terraform.tfvars` | New Google organization or billing account |
 | Platform project number `729113118420` (in the Workload Identity provider's name) | github-repos `terraform.tfvars` (`pipeline_environments`' `gcp` blocks) | New platform project |
 | `jaywithers-platform`, `jaywithers-health-dev`, `jaywithers-finances-dev`, `jaywithers-observability-dev`, `jaywithers-tfstate` | gcp-landingzone `bootstrap/terraform.tfvars` and `foundation/terraform.tfvars`, the bucket also in `bootstrap/versions.tf`'s and `foundation/versions.tf`'s backend blocks (and the gcloud steps in its README); the platform project's, health's, finances' and observability's service accounts, and the events project, also in github-repos `terraform.tfvars` (`pipeline_environments`) | Never reusable once deleted: a new organization needs new IDs |

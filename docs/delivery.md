@@ -81,7 +81,7 @@ Repos with this flow:
   creates the secret and its accessor grant, and the user stores the value by
   hand, like the other secrets. `/mcp` answers 503 before the apply and 404
   until a value is stored. The rest of the app is unaffected either way.
-  health also has a standby on Azure, which nothing sends traffic to yet
+  health also has a standby on Azure, which only a drill sends traffic to yet
   ([the plan](plans/health-failover.md)). `cd-publish` deploys each release to it once
   Google's smoke test has passed, as the app `health-standby`, with its own lock and
   issues; `make deploy-standby` does it without Google. It has a second Terraform root with Azure-held
@@ -100,8 +100,10 @@ Repos with this flow:
 - azure-container-apps: infra.
 - github-repos: infra, one main-only environment and no PR plan. See
   [Identities and permissions](#identities-and-permissions).
-- cloudflare: infra, the `jaywithers.uk` DNS records, applied to Cloudflare,
-  not Azure.
+- cloudflare: infra, applied to Cloudflare, not Azure: the `jaywithers.uk` DNS
+  records, the backup bucket, and health's failover Worker
+  ([the plan](plans/health-failover.md)). A merge that changes the Worker's code
+  uploads it. The Worker's secrets are set in Cloudflare's dashboard.
 - azure-landingzone: infra, one main-only `apply` environment and no PR plan,
   like github-repos. cd-terraform has a job per component (management →
   governance → connectivity → landingzones), chained so a manual run applies
@@ -483,7 +485,7 @@ Set per repo in github-repos' `terraform.tfvars` (`required_status_checks`):
 | Check | Meaning |
 | --- | --- |
 | `pre-commit / Pre-commit` | All hooks |
-| `test / Test` | Test suite (app repos) |
+| `test / Test` | Test suite (app repos, and cloudflare's failover Worker) |
 | `terraform / Terraform` | Credential-free init + validate. Fails on a cancelled job or a failed change detection (workflows v1.41.0+) |
 | `go / Test`, `node / Test`, `dotnet / Test` | workflows only: `_self_ci.yml`'s self-tests of `go.yml`, `node.yml` and `dotnet.yml` (its `terraform / Terraform` self-tests `terraform.yml`), so a Renovate bump that breaks a reusable workflow can't auto-merge |
 | `terraform-plan` | Dev plan; fails only on error |
@@ -530,8 +532,9 @@ GitHub environment. It sets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and
 - **cloudflare** has a state-only identity: no resource group and no Reader,
   only its state container and (`send_events`) the events rule for its drift
   check. The provider authenticates with `CLOUDFLARE_API_TOKEN`, a token
-  scoped to DNS edit on the zone, held as an environment secret on its `dev`
-  environment. `terraform-deploy.yml` (v1.21.0+) maps it like
+  that edits the zone's DNS and Worker routes and the account's R2 and Workers,
+  held as an environment secret on its `dev` environment. PR plans use the same
+  token, so a pushed branch can reach it. `terraform-deploy.yml` (v1.21.0+) maps it like
   `TF_GITHUB_TOKEN`, and every caller passes `secrets: inherit`.
 
 - **OIDC subject:** repos use GitHub's immutable form,
