@@ -86,7 +86,7 @@ flowchart LR
   gcp-landingzone --> gcp-observability
   aws-landingzone --> repo-agent
   github-repos -. "settings, identities, state" .-> apps
-  cloudflare -. "DNS for custom domains" .-> apps
+  cloudflare -. "DNS, health's failover" .-> apps
   tool -. "consumed by" .-> apps
   tmpl -. "new repos start here" .-> tool
 
@@ -519,8 +519,10 @@ flowchart LR
   Google's own crash and missing-backup alerts, not obsview.
 - **health has a standby on Azure**, which takes no traffic yet: a container app on the
   shared environment with its own storage and Key Vault. Each release reaches it once
-  Google's smoke test has passed. Google will copy saves to
-  it with its own service account's token, so there is no stored key.
+  Google's smoke test has passed. Google copies each save to
+  it with its own service account's token, so there is no stored key. A Cloudflare
+  Worker (in the cloudflare repo) checks Google each minute and decides which side is
+  active. It answers on a temporary name until `health.jaywithers.uk` moves to it.
 - Every project's logs land in one log bucket in the observability project,
   with deploy events. gcp-observability reads them, and its scheduled
   workflows add costs, security findings and delivery. It uses nothing from
