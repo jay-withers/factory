@@ -9,7 +9,9 @@ argument-hint: [session or PR to look at; default this session]
 Look at: $ARGUMENTS (this session if empty)
 
 Improve the setup, not the code that was shipped. Work only from what
-happened: each suggestion names the moment that shows it. Look for:
+happened: each suggestion names the moment that shows it. If you started this
+yourself, finish and report the user's task first, then add at most three
+suggestions, or nothing if none is worth their time. Look for:
 
 - **Mistakes a check could catch.** Prefer a hook, lint rule, test or script
   to another written rule. See first whether a check exists and is broken or

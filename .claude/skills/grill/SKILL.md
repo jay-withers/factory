@@ -9,7 +9,8 @@ argument-hint: <the idea>
 Idea: $ARGUMENTS
 
 For work big enough to need a plan file. An ordinary change needs only the
-spec in /change step 3.
+spec in /change step 3. If you started this yourself, say so in a line and
+drop it if the user would rather just get going.
 
 1. **Look things up first.** Facts are your job: read the code, the docs and
    any earlier plans. Only decisions go to the user.
