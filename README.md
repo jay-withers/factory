@@ -22,6 +22,9 @@ in an isolated worktree, linted, tested and (for apps) run locally first.
    ```text
    /change repo-agent add a --dry-run flag that prints the digest instead of emailing it
    /sweep bump jay-withers/workflows to the latest release topic:python
+   /diagnose health's Garmin sync fails about one night in five
+   /grill one place to see everything I spend on the cloud
+   /retro
    which repos still don't have a make test target?
    ```
 
