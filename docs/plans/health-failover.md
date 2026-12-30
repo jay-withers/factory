@@ -149,13 +149,19 @@ saving. The first test save went to Google by mistake.
 
 ## Open questions
 
-Before step 9:
+Before step 9, settled on 30 December 2026:
 
-- The sign-in page on Azure twice took more than 15 seconds. Is that only the cold start?
-- The Worker's free 100,000 requests a day cover its public and its own address, so a flood
-  could take both down. A rate limit is proposed.
-- PR plans in cloudflare use the token that applies, which can replace the Worker. A
-  read-only token for plans is proposed.
+- **The slow sign-in page on Azure** was the cold start, about 55 seconds. The Worker now
+  keeps the standby awake while it is active
+  ([cloudflare#73](https://github.com/jay-withers/cloudflare/pull/73)).
+- **The free 100,000 requests a day.** No rate limit: the free plan's single rule wouldn't stop
+  one visitor using the lot. `health.jaywithers.uk` reaches the Worker by a route on a proxied
+  record, which can fail open, so past the limit people go straight to Google. Turning that on is
+  a dashboard step.
+- **The token PR plans use** will only read. The one that edits moves to a main-only `apply`
+  environment
+  ([github-repos#230](https://github.com/jay-withers/github-repos/pull/230),
+  [cloudflare#74](https://github.com/jay-withers/cloudflare/pull/74)).
 
 ## Steps
 
@@ -169,8 +175,8 @@ Before step 9:
 | 6 | health | The Azure store, copy on save (off until step 8's Worker answers the writer check), the writer check, `replicate`, `failback`, the alert and the fault tests | Second to fifth | [health#468](https://github.com/jay-withers/health/pull/468), [health#469](https://github.com/jay-withers/health/pull/469) | merged 2026-12-29, switched on by health#472 |
 | 7 | health | Deploy to Azure only after Google's smoke test passes, so one bad release can't break both. The standby's secrets from its Key Vault, Microsoft sign-in, and AI features that say they're unavailable. The user stored the passcode and registered Microsoft sign-in |  | [health#470](https://github.com/jay-withers/health/pull/470), [workflows#159](https://github.com/jay-withers/workflows/pull/159), [health#471](https://github.com/jay-withers/health/pull/471) | merged 2026-12-29 |
 | 8 | cloudflare | The Worker and its tests, on a temporary hostname, with a full drill | First | [cloudflare#69](https://github.com/jay-withers/cloudflare/pull/69), [github-repos#226](https://github.com/jay-withers/github-repos/pull/226), [health#472](https://github.com/jay-withers/health/pull/472), [cloudflare#71](https://github.com/jay-withers/cloudflare/pull/71) | done 2026-12-30, [drill](#drill-30-december-2026) passed |
-| 9 | cloudflare | Move `health.jaywithers.uk` from its DNS record to the Worker, on the user's yes | First | | |
-| 10 | gcp-observability, security-testing, observability | Leave the minute checks out of requests and SLOs; confirm scans still reach health; make obsview's heartbeat watch the standby's drift check, and stop its health card, deploy SLO and delivery view counting the standby's deploys as health's | | | |
+| 9 | cloudflare | Put the Worker in front of `health.jaywithers.uk`, on the user's yes. Then set health's standby to that address | First | [cloudflare#75](https://github.com/jay-withers/cloudflare/pull/75) | open, waiting for the user |
+| 10 | gcp-observability, security-testing, observability | Leave the minute checks out of requests and SLOs; confirm scans still reach health; make obsview's heartbeat watch the standby's drift check, check Google's own certificate for the name, which the proxy hides, and stop its health card, deploy SLO and delivery view counting the standby's deploys as health's | | | |
 | 11 | health, factory | The runbook, the game-day script, a quarterly reminder and the estate docs | All | | |
 
 By hand, by the user: the standby's secrets (the same passcode, so sessions
@@ -187,7 +193,8 @@ as health's `FAILOVER-ADMIN-TOKEN`.
   works, and goes in the runbook.
 - **A false switch** needs 3 failures and a ready standby, and failback loses
   nothing.
-- **Undoing step 9:** restore the DNS record. Google may not renew the domain's
-  certificate while DNS points elsewhere, so after a few months expect a wait.
+- **Undoing step 9:** make Google active, then follow the steps in the cloudflare repo's
+  README. They need Google's own certificate for the name, which it may not renew
+  while the name is proxied. The current one ends on 10 March 2027.
 - **Undoing step 6:** empty `failover_url`, merge and deploy. Stop the Worker failing over
   first: the standby keeps an old log and would take saves on top of it.
