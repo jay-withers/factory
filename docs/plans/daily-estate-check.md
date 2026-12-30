@@ -70,7 +70,10 @@ covering what it can't see still email.
   as read-only sources and lists their open `drift` issues.
 - **It investigates but never fixes** (the user, 2026-12-30). It reports
   first, so a stuck investigation can't delay the issue, and the findings stay
-  in the private run. It reads code only in the repos it has as sources.
+  in the private run.
+- **It can read every repo's code except the two parked ones** (the user,
+  2026-12-30), so an Azure app's problem can be traced as far as a Google
+  one's. A new repo has to be added to the task by hand.
 
 ## Open questions
 
