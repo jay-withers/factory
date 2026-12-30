@@ -414,7 +414,9 @@ five repos that deploy off Azure, which it has as read-only sources. When someth
 open factory issue labelled **`estate-check`** (opening one if none is
 open), and it closes that issue on an all-clear day. Every repo is public, so
 the issue names only the app and the kind of problem; the detail is in the
-private run. It replaced the Azure Monitor and Cloud Monitoring alerts it can
+private run. After reporting, it looks for the likely cause of each problem
+(what changed just before, the code where it has the repo) and suggests a fix
+in that run. It only suggests: it changes nothing. It replaced the Azure Monitor and Cloud Monitoring alerts it can
 see ([the plan](plans/daily-estate-check.md)). The alerts on what it can't
 see still email: the landing zone's security and service-health alerts, the
 Log Analytics cap alerts, every budget, and health and finances' crash and

@@ -26,6 +26,9 @@ covering what it can't see still email.
 - Given the check can see what an alert watched, when this plan is done,
   then that alert no longer exists.
 - Given an alert watches something the check can't see, then it stays.
+- Given something was reported, when the issue comment is posted, then the
+  run looks for each problem's likely cause and ends with the evidence, its
+  confidence and a suggested fix, or "cause not found".
 
 ## Out of scope
 
@@ -65,6 +68,9 @@ covering what it can't see still email.
   factory would need a new cross-repo credential, so the task has the five
   repos (repo-agent, health, finances, gcp-observability, gcp-landingzone)
   as read-only sources and lists their open `drift` issues.
+- **It investigates but never fixes** (the user, 2026-12-30). It reports
+  first, so a stuck investigation can't delay the issue, and the findings stay
+  in the private run. It reads code only in the repos it has as sources.
 
 ## Open questions
 
@@ -83,6 +89,7 @@ None.
 | 6 | observability, career, workflows, github-repos | Docs naming the removed alerts | 4 | observability#238, career#342, workflows#145, github-repos#214 | merged |
 | 7 | factory | delivery.md and the architecture deck | 4 | #150 | merged |
 | 8 | workflows, factory, (claude.ai) | Drift off Azure opens a `drift` issue the check reads | 1 | workflows#149, this repo's docs | merged; callers move with Renovate |
+| 9 | (claude.ai), factory | Investigate the likely cause after reporting | 6 | this repo's docs | done |
 
 Steps 2–5 each open a `terraform-pending` issue. Applying them is the
 user's step, and can wait until the check has run for a few mornings.

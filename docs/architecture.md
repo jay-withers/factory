@@ -429,7 +429,8 @@ flowchart LR
 - **A daily estate check reports problems**: a Claude scheduled task reads
   obsview and gcp-observability over MCP at 08:00 and comments on one
   `estate-check` issue in factory (app and kind only, since the repo is
-  public), closing it on an all-clear day. It replaced the alerts it can see;
+  public), closing it on an all-clear day. It then looks for each problem's
+  likely cause and suggests a fix, in the private run only. It replaced the alerts it can see;
   the ones on what it can't (log cap, budgets, landing-zone security, GCP
   crash and missing backup) still email. obsview is for reading: deploys, health, jobs, spend, what
   shipped and how long fixes took, and security findings (CVEs, code scanning,
