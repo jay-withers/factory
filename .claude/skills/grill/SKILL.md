@@ -1,8 +1,7 @@
 ---
 name: grill
-description: Interview the user in rounds about a big or vague idea until every decision that shapes it is settled, then write it up as a plan.
+description: Interview the user in rounds about a big or vague idea until every decision that shapes it is settled, then write it up as a plan. Use when the user brings an idea that will take several PRs and leaves its main decisions open; not for an ordinary change, or when they have already chosen the direction.
 argument-hint: <the idea>
-disable-model-invocation: true
 ---
 
 # /grill

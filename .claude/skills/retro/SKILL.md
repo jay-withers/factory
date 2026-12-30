@@ -1,8 +1,7 @@
 ---
 name: retro
-description: Look back over a session and suggest changes to the factory's setup that would have made it go better.
+description: Look back over a session and suggest changes to the factory's setup that would have made it go better. Use now and again without being asked, at the end of a long session that hit real friction (repeated failures, corrections from the user, a blocked step); not after a smooth or short one, and at most once a session.
 argument-hint: [session or PR to look at; default this session]
-disable-model-invocation: true
 ---
 
 # /retro
