@@ -51,6 +51,12 @@ ships as a PR in the repo it belongs to, through that repo's own CI and
   runs `make test` and checks the estate rules, `../../scripts/verify.sh`,
   Conventional Commit, push, `gh pr create`, `gh pr checks --watch`, merge
   once green (unless the user asked to leave it open), report the URL.
+- Three smaller skills: `/diagnose <symptom>` finds the cause of a hard bug
+  before anyone fixes it (the `developer` uses it too), and two only the user
+  starts: `/grill <idea>` settles a big, vague idea in rounds of questions and
+  writes the plan file, and `/retro` suggests fixes to this setup after a
+  session. All three are adapted from another repo; see
+  [THIRD-PARTY.md](.claude/skills/THIRD-PARTY.md).
 - **Personas are subagents** in `.claude/agents/` (`developer`, `tester`,
   `security`, `ops`, `ux`). Each starts with a fresh context, so its
   tests or review don't share the author's blind spots. The session that runs

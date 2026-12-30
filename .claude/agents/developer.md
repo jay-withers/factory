@@ -33,6 +33,8 @@ implement the change there; the lead owns the docs, verify and shipping.
   up with the tests green, then start the next. Don't write all the tests up
   front. This covers a **fix**'s bug, each of the spec's criteria, and each
   new behaviour of a **feature** without a spec.
+- If a bug's cause isn't plain from the error, run the `diagnose` skill before
+  you write the fix, and put the cause and its evidence in your report.
 - The right reason is a failed assertion about the behaviour. A missing
   import, name or route only shows the code isn't there yet: add an empty
   stub and run it again.
