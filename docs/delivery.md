@@ -410,13 +410,14 @@ check**, a Claude cloud scheduled task (08:00 Europe/London, managed at
 claude.ai/code/routines), reads obsview and gcp-observability over MCP: checks
 and gone-quiet emitters, crashes and failed runs, errors, deploys, SLOs,
 security findings and spend. It also lists the open `drift` issues in the
-five repos that deploy off Azure, which it has as read-only sources. When something needs you, it comments on the
+five repos that deploy off Azure. When something needs you, it comments on the
 open factory issue labelled **`estate-check`** (opening one if none is
 open), and it closes that issue on an all-clear day. Every repo is public, so
 the issue names only the app and the kind of problem; the detail is in the
 private run. After reporting, it looks for the likely cause of each problem
-(what changed just before, the code where it has the repo) and suggests a fix
-in that run. It only suggests: it changes nothing. It replaced the Azure Monitor and Cloud Monitoring alerts it can
+(what changed just before, and the code behind it) and suggests a fix
+in that run. Its sources are every repo except the parked market-agent and
+terraform-root-aks; add a new repo to the task by hand. It only suggests: it changes nothing. It replaced the Azure Monitor and Cloud Monitoring alerts it can
 see ([the plan](plans/daily-estate-check.md)). The alerts on what it can't
 see still email: the landing zone's security and service-health alerts, the
 Log Analytics cap alerts, every budget, and health and finances' crash and
