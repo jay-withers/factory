@@ -69,6 +69,7 @@ flowchart LR
     appkit["appkit"]
     toolchain["toolchain"]
     factory["factory"]
+    developer-portal["developer-portal (being built)"]
   end
   subgraph tmpl["Templates"]
     template-repo-base["template-repo-base"]
