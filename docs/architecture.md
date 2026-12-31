@@ -339,14 +339,13 @@ flowchart LR
   appl --> state
 ```
 
-- **cloudflare has both environments on one identity.** Its `apply` is there to keep the
-  Cloudflare token that can make changes away from pull requests.
-
 - **No secrets for Azure.** Every pipeline signs in by OIDC, federated to one
   GitHub environment. A job outside it gets nothing.
 - **Per-repo deploy identities** come from github-repos. Each one can change
   its own resource group and nothing else, and can't grant Owner, User Access
   Administrator or RBAC Administrator.
+- **cloudflare has both environments on one identity.** Its `apply` is there to keep the
+  Cloudflare token that can make changes away from pull requests.
 - **No identity creates itself.** The apply identities are made by a
   component they can't apply (landing zone `bootstrap` and `governance`), so
   no pipeline can widen its own rights.
