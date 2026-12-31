@@ -11,7 +11,9 @@ rules here against every clone, and the session sync reports a count as
 `standard check:`. Its `EXCEPTIONS` and `SKIP` mirror the exceptions this doc
 names: change one, change the other. repo-agent's weekly digest ports part of
 the script (`standard.drift`, in its `internal/checks/standard.go`), so change a
-ported rule, `SKIP` or `EXCEPTIONS` there too.
+ported rule, `SKIP` or `EXCEPTIONS` there too. developer-portal shows the
+findings as a scorecard in Port, from `--json`, so give a new rule a title in
+that repo's list of rules too.
 
 ## Every repo
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check every clone against docs/repo-standard.md.
 
-    scripts/standard-check.py [--repos DIR] [--summary] [REPO ...]
+    scripts/standard-check.py [--repos DIR] [--summary | --json] [REPO ...]
 
 File-level facts only. EXCEPTIONS mirrors the doc: change both together.
 Exit status: 0 when nothing is found, 1 when something is, 2 with no clones.
@@ -474,7 +474,9 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("names", nargs="*", metavar="REPO", help="only these repos")
     ap.add_argument("--repos", type=Path, default=None, help="the clones (default: the main checkout's repos/)")
-    ap.add_argument("--summary", action="store_true", help="one line: how many findings in how many repos")
+    form = ap.add_mutually_exclusive_group()
+    form.add_argument("--summary", action="store_true", help="one line: how many findings in how many repos")
+    form.add_argument("--json", action="store_true", help="every clone with its findings, or why it was skipped")
     args = ap.parse_args()
 
     repos_dir = args.repos or default_repos_dir()
@@ -498,7 +500,12 @@ def main() -> int:
 
     results = {c.name: check_repo(c, commitlint, script) for c in clones if c.name not in SKIP}
     total = sum(len(f) for f in results.values())
-    if args.summary:
+    if args.json:
+        print(json.dumps({c.name: {
+            "skipped": SKIP.get(c.name),
+            "findings": [{"rule": rule, "detail": detail} for rule, detail in results.get(c.name, [])],
+        } for c in clones}, indent=2))
+    elif args.summary:
         if total:
             failing = sum(1 for f in results.values() if f)
             print(f"{total} findings in {failing} repos (make standard-check lists them)")
