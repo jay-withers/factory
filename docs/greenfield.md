@@ -134,7 +134,7 @@ change it in one sweep before running the script. It appears in:
 - github-repos: `scripts/bootstrap-state.ps1`, `terraform/versions.tf`, and
   the `storage_account_name` default in `terraform/variables.tf`.
 - `terraform/backends/*.hcl` in azure-container-apps, cloudflare, market-agent,
-  career, security-testing and observability.
+  career, developer-portal, security-testing and observability.
 
 ### 3. azure-landingzone components
 
@@ -209,7 +209,7 @@ Then `make apply`, locally, as yourself. This one apply:
 - points every repo's `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and
   `AZURE_SUBSCRIPTION_ID` at the new tenant;
 - sets the operator `TF_VAR_*` secrets and the events variables;
-- sets the `apply` environments for itself, azure-landingzone, cloudflare and AKS.
+- sets the `apply` environments for itself, azure-landingzone, cloudflare, developer-portal and AKS.
 
 Now push cloudflare's old state into the container this apply just made
 (`make init` in cloudflare, then `terraform -chdir=terraform state push` with

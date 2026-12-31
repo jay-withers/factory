@@ -89,10 +89,10 @@ Pause after step 4 for a week or two of use: steps 5 and 6 add write access.
 | # | Repo | Change | Criteria it delivers | PR | Status |
 | --- | --- | --- | --- | --- | --- |
 | 0 | (Port) | The user signs up: free plan, EU region. Answer the open questions | | | done |
-| 1 | factory | This plan | | #193, #195, then this PR | done |
+| 1 | factory | This plan | | #193, #195, #196 | done |
 | 2 | github-repos | `var.repos` and `state_consumers` entries; held for the user's yes | | github-repos#232 | done, applied 2026-12-31 |
-| 2b | workflows | `terraform-deploy.yml` passes `PORT_CLIENT_ID` and `PORT_CLIENT_SECRET` to Terraform | | | in progress |
-| 3 | developer-portal | Blueprints and the catalogue sync, with tests | 1, 5 | | |
+| 2b | workflows | `terraform-deploy.yml` passes `PORT_CLIENT_ID` and `PORT_CLIENT_SECRET` to Terraform | | workflows#160 | done |
+| 3 | developer-portal, github-repos | Blueprints and the catalogue sync, with tests. github-repos requires its test check and sends its drift results | 1, 5 | developer-portal#2, github-repos#234 | live 2026-12-31 with all 25 repos; github-repos#234 waits for the user's yes |
 | 4 | factory, developer-portal | `--json` on `scripts/standard-check.py`, then scorecards from it | 2 | | |
 | 5 | developer-portal | New-repo form and workflow; the user creates its GitHub App | 3 | | |
 | 6 | developer-portal | Held-run button and workflow; the user creates its GitHub App | 4 | | |
