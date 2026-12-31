@@ -221,7 +221,12 @@ delete them early.
   first deploy did exactly that).
 - **The owner's private key never goes to Azure, CI or a repository.** The drill
   key lives in the app's own project or vault, so if that is lost too, the
-  owner's key is the only one that opens the backups. Test it now and then.
+  owner's key is the only one that opens the backups. June's game day (health's
+  `docs/failover-runbook.md`) tests it against all three apps.
+- **To restore,** download the files and run `make restore-local` in the app's repo
+  (appkit's `appkit.restore`). It asks for the owner's key and writes only local files,
+  and `make run` then never touches live storage. Copying one back to the cloud is by
+  hand: the app's README has the steps.
 - The job is appkit's `appkit.backup`. Each app's `backup.py` only declares
   its documents, so a fix goes in appkit and reaches every app on its next
   appkit bump.
