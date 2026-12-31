@@ -95,7 +95,7 @@ flowchart LR
 ```
 
 - health, finances and gcp-observability run on Google Cloud (slide 10), and
-  health has a standby on Azure, which takes no traffic yet;
+  health has a standby on Azure for when Google fails;
   repo-agent runs on AWS Lambda, on aws-landingzone's foundations; the
   other apps run on Azure.
 - **Foundations** are applied first and change rarely. **Workloads** are the
@@ -344,6 +344,8 @@ flowchart LR
 - **Per-repo deploy identities** come from github-repos. Each one can change
   its own resource group and nothing else, and can't grant Owner, User Access
   Administrator or RBAC Administrator.
+- **cloudflare has both environments on one identity.** Its `apply` is there to keep the
+  Cloudflare token that can make changes away from pull requests.
 - **No identity creates itself.** The apply identities are made by a
   component they can't apply (landing zone `bootstrap` and `governance`), so
   no pipeline can widen its own rights.
@@ -518,12 +520,12 @@ flowchart LR
 - **health and finances run here**, on Cloud Run, each in its own project:
   there's no shared environment to join. Their monitoring is gcp-observability plus
   Google's own crash and missing-backup alerts, not obsview.
-- **health has a standby on Azure**, which takes no traffic yet: a container app on the
+- **health has a standby on Azure**, for when Google fails: a container app on the
   shared environment with its own storage and Key Vault. Each release reaches it once
   Google's smoke test has passed. Google copies each save to
   it with its own service account's token, so there is no stored key. A Cloudflare
-  Worker (in the cloudflare repo) checks Google each minute and decides which side is
-  active. It answers on a temporary name until `health.jaywithers.uk` moves to it.
+  Worker (in the cloudflare repo) in front of `health.jaywithers.uk` checks Google each
+  minute and sends people to the active side.
 - Every project's logs land in one log bucket in the observability project,
   with deploy events. gcp-observability reads them, and its scheduled
   workflows add costs, security findings and delivery. It uses nothing from

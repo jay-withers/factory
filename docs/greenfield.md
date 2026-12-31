@@ -209,7 +209,7 @@ Then `make apply`, locally, as yourself. This one apply:
 - points every repo's `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and
   `AZURE_SUBSCRIPTION_ID` at the new tenant;
 - sets the operator `TF_VAR_*` secrets and the events variables;
-- sets the `apply` environments for itself, azure-landingzone and AKS.
+- sets the `apply` environments for itself, azure-landingzone, cloudflare and AKS.
 
 Now push cloudflare's old state into the container this apply just made
 (`make init` in cloudflare, then `terraform -chdir=terraform state push` with
@@ -225,8 +225,9 @@ both should log in and plan with no changes.
 
 Nothing in Azure, but two copied values change: `container_apps_default_domain`
 and `custom_domain_verification_id` in `terraform/environments/dev.tfvars`,
-from step 5's outputs. PR, merge, and run cd-terraform if the plan was held. The `CLOUDFLARE_API_TOKEN`
-secret is Cloudflare's, so it doesn't change. This has to land before any app
+from step 5's outputs. PR, merge, and run cd-terraform if the plan was held. The two
+`CLOUDFLARE_API_TOKEN` secrets (`apply` edits, `dev` reads) are Cloudflare's, so they
+don't change. This has to land before any app
 binds its custom domain.
 
 ### 8. Apps
