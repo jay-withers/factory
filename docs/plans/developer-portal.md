@@ -68,17 +68,19 @@ than as a trial.
 
 ## Open questions
 
-Answered with the user in step 0, before anything is built:
+- Do API syncs count towards the free plan's 400 workflow runs? The pricing
+  page doesn't say. Check Port's usage page after the first week of daily syncs.
 
-- Does the free plan include scorecards and forms, and do API syncs count as
-  runs? The pricing page lists 5 seats, 10,000 entities and 400 workflow runs
-  and doesn't say. Without scorecards, findings become plain fields on each
-  repo.
-- Does the GitHub integration work on a personal account, limited to one repo?
-  The docs describe partial support. If not, steps 5 and 6 are dropped and Port
-  links to the Actions page instead.
-- Can the Terraform provider manage Port's "workflows"? Port calls the older
-  "actions" legacy, so use workflows if it can.
+Answered in step 0 (2026-12-31):
+
+- **Scorecards are on the free plan.** So is the Workflows page; creating a
+  form there is still to be tried, in step 5.
+- **The GitHub integration works on a personal account, limited to chosen
+  repos.** Port's app reads code but can write actions, checks, pull requests
+  and hooks, so on any other repo it could start a deploy or pass a failing
+  check. It is on `git-demo` only until step 5 moves it to `developer-portal`.
+- **The Terraform provider has a `port_workflow` resource**, so the forms use
+  Port's workflows, not its legacy actions.
 
 ## Steps
 
@@ -86,9 +88,10 @@ Pause after step 4 for a week or two of use: steps 5 and 6 add write access.
 
 | # | Repo | Change | Criteria it delivers | PR | Status |
 | --- | --- | --- | --- | --- | --- |
-| 0 | (Port) | The user signs up: free plan, EU region. Answer the open questions | | | signed up; questions open |
+| 0 | (Port) | The user signs up: free plan, EU region. Answer the open questions | | | done |
 | 1 | factory | This plan | | #193, #195, then this PR | done |
-| 2 | github-repos | `var.repos` and `state_consumers` entries; held for the user's yes | | | |
+| 2 | github-repos | `var.repos` and `state_consumers` entries; held for the user's yes | | github-repos#232 | done, applied 2026-12-31 |
+| 2b | workflows | `terraform-deploy.yml` passes `PORT_CLIENT_ID` and `PORT_CLIENT_SECRET` to Terraform | | | in progress |
 | 3 | developer-portal | Blueprints and the catalogue sync, with tests | 1, 5 | | |
 | 4 | factory, developer-portal | `--json` on `scripts/standard-check.py`, then scorecards from it | 2 | | |
 | 5 | developer-portal | New-repo form and workflow; the user creates its GitHub App | 3 | | |
