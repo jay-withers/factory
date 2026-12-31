@@ -439,8 +439,8 @@ flowchart LR
   Dependabot, checkov waivers, ZAP).
 - **Anything waiting for you is a GitHub issue.** Opening it emails you, and
   repo-agent's Sunday digest lists everything still open.
-- **health and finances aren't in obsview.** gcp-observability shows them,
-  from Google alone, and the daily check reads both.
+- **health and finances aren't in obsview**, except health's Azure standby.
+  gcp-observability shows them, from Google alone, and the daily check reads both.
 - **A silent emitter is reported too:** obsview lists checks quiet for two
   days.
 

@@ -88,7 +88,8 @@ Repos with this flow:
   state, applied by its own `cd-terraform-standby`, so an Azure failure doesn't
   hold Google's releases. An open `terraform-pending` issue for either root does.
   Its `failover_url` turns on copying saves there, an hourly `health-replicate` job and
-  an alert; health's README has the order to do it in.
+  an alert; health's README has the order to do it in. `schedule-game-day` opens an issue
+  each quarter for the user's failover exercise, from health's `docs/failover-runbook.md`.
 - observability: obsview (its dashboards app, which replaced Grafana), app +
   infra. Its `make deploy` sets the whole env with `--replace-env-vars`, so a
   container app secret leaves its env (deploy) before Terraform removes it
