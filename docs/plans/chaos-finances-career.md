@@ -1,6 +1,6 @@
 # Fault tests and restore drills for finances and career
 
-**Status:** in progress (approved by the user 2026-12-31)
+**Status:** done 2026-12-31, except replacing career's SerpApi key (by hand, by the user)
 **Owner of decisions:** the user.
 
 ## Why
@@ -36,7 +36,9 @@ recreated, but have only basic storage tests and a restore typed by hand.
 - **After a conflict, a stored document that is exactly what we tried to write
   counts as saved.** Reading the code suggests a save whose reply is lost can
   be applied twice (career) or reported as not added (finances). A failing test
-  through the real storage library comes before the fix.
+  through the real storage library comes before the fix. Both were real.
+- **Accepted:** a lost reply with someone else saving before the retry isn't recognised.
+  Closing that needs an id stored with every save.
 
 ## Open questions
 
@@ -48,14 +50,19 @@ Steps 1 to 3 are independent. Steps 4 to 6 need step 3 released.
 
 | # | Repo | Change | Criteria it delivers | PR | Status |
 | --- | --- | --- | --- | --- | --- |
-| 0 | factory | This plan | | | |
-| 1 | career | Fault tests, the lost-reply fix, and a missing container raises | First | | |
-| 2 | finances | Fault tests and the lost-reply fix | First | | |
-| 3 | appkit | `appkit.restore`: the shared part of health's `restore.py` | Second, third | | |
-| 4 | finances | `restore-local` | Second, third | | |
-| 5 | career | `restore-local` | Second, third | | |
-| 6 | health | Use `appkit.restore`; June's runbook section covers all three apps | Fourth | | |
-| 7 | factory | The Backups section of `delivery.md` | | | |
+| 0 | factory | This plan | | [factory#192](https://github.com/jay-withers/factory/pull/192) | merged 2026-12-31 |
+| 1 | career | Fault tests, the lost-reply fix, and a missing container raises | First | [career#369](https://github.com/jay-withers/career/pull/369) | merged 2026-12-31 |
+| 2 | finances | Fault tests and the lost-reply fix | First | [finances#398](https://github.com/jay-withers/finances/pull/398) | merged 2026-12-31 |
+| 3 | appkit | `appkit.restore`: the shared part of health's `restore.py` | Second, third | [appkit#54](https://github.com/jay-withers/appkit/pull/54) | merged 2026-12-31 |
+| 4 | finances | `restore-local` | Second, third | [finances#400](https://github.com/jay-withers/finances/pull/400) | merged 2026-12-31 |
+| 5 | career | `restore-local` | Second, third | [career#371](https://github.com/jay-withers/career/pull/371) | merged 2026-12-31 |
+| 6 | health | Use `appkit.restore`; June's runbook section covers all three apps | Fourth | [health#483](https://github.com/jay-withers/health/pull/483) | merged 2026-12-31 |
+| 7 | factory | The Backups section of `delivery.md` | | this change | |
+
+## Found on the way
+
+The fault tests also turned up career's SerpApi key in its Azure logs and traces, in the
+URL of every search. career#369 stops that. The key itself still needs replacing.
 
 ## Risks and rollback
 

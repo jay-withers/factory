@@ -470,7 +470,7 @@ flowchart LR
   blob --> job
   job -- "age-encrypt to owner key + drill key" --> r2[("Cloudflare R2<br/>daily/ 30 days, monthly/ 1 year")]
   r2 -- "download, decrypt with drill key,<br/>compare byte for byte" --> job
-  owner(["owner's offline key"]) -. "real restore" .-> r2
+  owner(["owner's offline key"]) -. "make restore-local,<br/>on a laptop" .-> r2
 ```
 
 - health and finances do the same from Cloud Run, with their documents in Cloud
@@ -481,7 +481,8 @@ flowchart LR
 - **Every run proves its copy restores.** It reads the copy back, decrypts it
   with the drill key and compares it. A failure fails the job, which the
   daily estate check reports.
-- The owner's private key never goes to Azure, CI or a repo.
+- The owner's private key never goes to Azure, CI or a repo. Each June the user
+  restores all three apps with it on a laptop, to prove it still works.
 
 <details><summary>Speaker notes</summary>
 
