@@ -207,3 +207,19 @@ logged in. `make login`
 (`scripts/login.sh`) runs `gh auth login` and `gh auth setup-git`, then
 syncs. "Logged in" means the token works, not just that one is stored: a
 revoked token (HTTP 401) prompts again, while an offline terminal stays quiet.
+
+## Decisions not to re-litigate
+
+Changes considered and declined, one line each: what, why not, and what
+would change the answer. Reviews read this first, so they don't propose
+them again.
+
+- A reviewer persona: over nine trial runs it found nothing important that the
+  `code-review` skill missed. Revisit if that skill starts missing estate
+  conventions.
+- Business-analyst and project-manager personas: a fresh context knows less about
+  the request than the lead does. Add a persona only on evidence of what it catches.
+- `memory:` in the personas' frontmatter: their value is a fresh look, and lessons
+  reach their prompts through reviewed PRs.
+- `allowAllUnixSockets` in the Bash sandbox, to run Terraform providers in it: it
+  also opens the Docker socket and Windows interop, which are ways out.
