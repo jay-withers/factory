@@ -310,8 +310,8 @@ environment, and repo-agent's README covers the rest.
 | `google_runtime_account_id` | health `terraform/standby/terraform.tfvars` | health's Google runtime service account is recreated |
 | `replica` (the standby's container URL, tenant ID and client ID) | health `terraform/environments/dev.tfvars` | New tenant, or the standby is rebuilt |
 | `sttfsharedjw2` | See step 2, and health `terraform/standby/versions.tf` | Only if the old account still exists, which it does when the old subscription isn't deleted first |
-| `container_apps_default_domain`, `custom_domain_verification_id` | cloudflare `environments/dev.tfvars` | New Container Apps environment |
-| `health_failover.google_origin` (health's `run.app` address) | cloudflare `environments/dev.tfvars` | health's Google project or service is recreated |
+| `container_apps_default_domain`, `custom_domain_verification_id` | cloudflare `environments/dev.tfvars`, and the domain in health `docs/failover-runbook.md` | New Container Apps environment |
+| `health_failover.google_origin` (health's `run.app` address) | cloudflare `environments/dev.tfvars`, health `docs/failover-runbook.md` | health's Google project or service is recreated |
 | Organization ID `668995077740`, billing account `01B172-6360A2-5D15E2` | gcp-landingzone `bootstrap/terraform.tfvars` | New Google organization or billing account |
 | Platform project number `729113118420` (in the Workload Identity provider's name) | github-repos `terraform.tfvars` (`pipeline_environments`' `gcp` blocks) | New platform project |
 | `jaywithers-platform`, `jaywithers-health-dev`, `jaywithers-finances-dev`, `jaywithers-observability-dev`, `jaywithers-tfstate` | gcp-landingzone `bootstrap/terraform.tfvars` and `foundation/terraform.tfvars`, the bucket also in `bootstrap/versions.tf`'s and `foundation/versions.tf`'s backend blocks (and the gcloud steps in its README); the platform project's, health's, finances' and observability's service accounts, and the events project, also in github-repos `terraform.tfvars` (`pipeline_environments`) | Never reusable once deleted: a new organization needs new IDs |
