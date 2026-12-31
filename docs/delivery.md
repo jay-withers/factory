@@ -81,8 +81,8 @@ Repos with this flow:
   creates the secret and its accessor grant, and the user stores the value by
   hand, like the other secrets. `/mcp` answers 503 before the apply and 404
   until a value is stored. The rest of the app is unaffected either way.
-  health also has a standby on Azure, which only a drill sends traffic to yet
-  ([the plan](plans/health-failover.md)). `cd-publish` deploys each release to it once
+  health also has a standby on Azure, which cloudflare's failover Worker sends people to
+  when Google fails ([the plan](plans/health-failover.md)). `cd-publish` deploys each release to it once
   Google's smoke test has passed, as the app `health-standby`, with its own lock and
   issues; `make deploy-standby` does it without Google. It has a second Terraform root with Azure-held
   state, applied by its own `cd-terraform-standby`, so an Azure failure doesn't
@@ -101,8 +101,8 @@ Repos with this flow:
 - github-repos: infra, one main-only environment and no PR plan. See
   [Identities and permissions](#identities-and-permissions).
 - cloudflare: infra, applied to Cloudflare, not Azure: the `jaywithers.uk` DNS
-  records, the backup bucket, and health's failover Worker
-  ([the plan](plans/health-failover.md)). A merge that changes the Worker's code
+  records, the backup bucket, and the failover Worker in front of `health.jaywithers.uk`
+  ([the plan](plans/health-failover.md)). Applies run in its main-only `apply` environment. A merge that changes the Worker's code
   uploads it. The Worker's secrets are set in Cloudflare's dashboard.
 - azure-landingzone: infra, one main-only `apply` environment and no PR plan,
   like github-repos. cd-terraform has a job per component (management →
@@ -533,10 +533,13 @@ GitHub environment. It sets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and
   container.
 - **cloudflare** has a state-only identity: no resource group and no Reader,
   only its state container and (`send_events`) the events rule for its drift
-  check. The provider authenticates with `CLOUDFLARE_API_TOKEN`, a token
-  that edits the zone's DNS and Worker routes and the account's R2 and Workers,
-  held as an environment secret on its `dev` environment. PR plans use the same
-  token, so a pushed branch can reach it. `terraform-deploy.yml` (v1.21.0+) maps it like
+  check. The provider authenticates with `CLOUDFLARE_API_TOKEN`, an environment
+  secret with a different token in each environment. The one that edits the zone's
+  DNS and Worker routes and the account's R2 and Workers belongs only on `apply`,
+  which only `main` can use (`apply_environment` in `state_consumers`). `dev`, for PR
+  plans and the drift check, should hold a read-only one, since a pushed branch can
+  reach it. Both environments share the identity, so a pushed branch can still write
+  the state. `terraform-deploy.yml` (v1.21.0+) maps it like
   `TF_GITHUB_TOKEN`, and every caller passes `secrets: inherit`.
 
 - **OIDC subject:** repos use GitHub's immutable form,
