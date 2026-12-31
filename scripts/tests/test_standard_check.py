@@ -1,6 +1,7 @@
 """Tests for scripts/standard-check.py."""
 
 import importlib.util
+import json
 import os
 import subprocess
 import sys
@@ -515,6 +516,20 @@ class MainTest(unittest.TestCase):
             self.assertEqual(skipped.returncode, 0)
             self.assertIn("git-demo: skipped", skipped.stderr)
             self.assertEqual(self.run_script("--repos", tmp, "helth").returncode, 2)
+
+    def test_json_lists_every_clone_and_says_which_were_skipped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            clean_repo(root, "alpha")
+            (clean_repo(root, "beta") / "LICENSE").unlink()
+            (clean_repo(root, "git-demo") / "LICENSE").unlink()
+            out = self.run_script("--repos", tmp, "--json")
+            self.assertEqual(out.returncode, 1)
+            self.assertEqual(json.loads(out.stdout), {
+                "alpha": {"skipped": None, "findings": []},
+                "beta": {"skipped": None, "findings": [{"rule": "files:LICENSE", "detail": "LICENSE missing"}]},
+                "git-demo": {"skipped": check.SKIP["git-demo"], "findings": []},
+            })
 
     def test_no_clones(self):
         with tempfile.TemporaryDirectory() as tmp:
