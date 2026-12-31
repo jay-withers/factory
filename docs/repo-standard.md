@@ -159,7 +159,12 @@ Terraform's own version comes from `mise.toml`, like every tool.
 - **terraform-docs runs with `lockfile: false`.**
 - **Versions:** `required_version = ">= 1.9"`, and providers pinned
   `~> MAJOR.0` (`azurerm ~> 4.0`, `random ~> 3.0`), never an open `>=`.
-  The lock file holds the exact version; Renovate moves both.
+  The lock file holds the exact version; Renovate moves both. The two roots
+  with S3 state, aws-landingzone and repo-agent, differ: they need `>= 1.11`
+  for the backend's `use_lockfile`, and pin `hashicorp/aws` to an exact
+  release from before HashiCorp's breach until the freeze in
+  [delivery.md](delivery.md) lifts. Then drop their `tf-provider-version`
+  exception and go back to `~>`.
 - **Modules are pinned to a commit, never taken from the registry.** The
   lock file locks providers, not modules, so a module source is
   `git::https://github.com/<owner>/<repo>.git[//subdir]?ref=<40-hex SHA>` with

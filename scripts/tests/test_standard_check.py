@@ -531,6 +531,21 @@ class MainTest(unittest.TestCase):
                 "git-demo": {"skipped": check.SKIP["git-demo"], "findings": []},
             })
 
+    def test_the_aws_roots_keep_their_own_terraform_versions(self):
+        versions = (
+            'terraform {\n  required_version = ">= 1.11"\n  required_providers {\n'
+            '    aws = {\n      source = "hashicorp/aws"\n      version = "6.74.0"\n    }\n  }\n}\n'
+        )
+        rules = {"tf-required-version", "tf-provider-version"}
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("alpha", "aws-landingzone", "repo-agent"):
+                root = clean_repo(Path(tmp), name) / "terraform"
+                root.mkdir(exist_ok=True)
+                (root / "versions.tf").write_text(versions)
+            found = json.loads(self.run_script("--repos", tmp, "--json").stdout)
+        seen = {name: rules & {f["rule"] for f in r["findings"]} for name, r in found.items()}
+        self.assertEqual(seen, {"alpha": rules, "aws-landingzone": set(), "repo-agent": set()})
+
     def test_no_clones(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(self.run_script("--repos", tmp).returncode, 2)
