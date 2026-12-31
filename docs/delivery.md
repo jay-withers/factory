@@ -105,6 +105,9 @@ Repos with this flow:
   records, the backup bucket, and the failover Worker in front of `health.jaywithers.uk`
   ([the plan](plans/health-failover.md)). Applies run in its main-only `apply` environment. A merge that changes the Worker's code
   uploads it. The Worker's secrets are set in Cloudflare's dashboard.
+- developer-portal: infra, applied to Port, not Azure, plus `schedule-catalogue`,
+  which copies every public repo into Port each morning. Applies, the drift check
+  and the sync all run in its main-only `apply` environment, so there is no PR plan.
 - azure-landingzone: infra, one main-only `apply` environment and no PR plan,
   like github-repos. cd-terraform has a job per component (management →
   governance → connectivity → landingzones), chained so a manual run applies
@@ -342,6 +345,10 @@ refresh it, and repo-agent's weekly digest lists it
 and closes the issue. No labels, no blocked PRs. **While one is open, the repo's
 app releases wait too**, because they may need what it creates.
 
+**A failed catalogue sync** opens a **`sync-failed`** issue in developer-portal, which
+the next success closes. Until then Port shows old information, and nothing else is
+affected.
+
 **App releases with a major wait**, as do releases while Terraform is waiting or
 its last run failed. Everyone's `docs:`, `style:`, `test:`, `ci:` and `chore:`
 releases neither deploy nor hold (v1.43.0+, `skip-types`), and go live with the
@@ -547,6 +554,9 @@ GitHub environment. It sets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and
   reach it. Both environments share the identity, so a pushed branch can still write
   the state. `terraform-deploy.yml` (v1.21.0+) maps it like
   `TF_GITHUB_TOKEN`, and every caller passes `secrets: inherit`.
+- **developer-portal** has a state-only identity too. `PORT_CLIENT_ID` and
+  `PORT_CLIENT_SECRET` can change everything in Port, so they are only on `apply`
+  (`terraform-deploy.yml` v1.53.0+ maps them), and `dev` has none.
 
 - **OIDC subject:** repos use GitHub's immutable form,
   `repo:jay-withers@<owner id>/<repo>@<repo id>:environment:dev`. The readable
