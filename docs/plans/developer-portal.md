@@ -69,8 +69,8 @@ also the user's first internal developer platform, wanted for real use.
 ## Open questions
 
 - Does Backstage run comfortably on the laptop? Its guide asks for at least
-  6 GB of memory and WSL had 4.8 GB on 2026-12-31. Step 2 answers this before
-  a repo is created.
+  6 GB of memory. The laptop has 7.4 GB and WSL already gets 5 GB of it, so
+  there is no room to raise that. Step 2 measures it before a repo is created.
 - Scorecards: the community Tech Insights plugin, or a small card of our own
   that lists the findings? Settled in step 5, by which is less to maintain.
 - After the pause: host it, keep it local, or drop it? The user decides.
@@ -82,7 +82,7 @@ Pause after step 5 for a week or two of use: steps 6 and 7 add write access.
 | # | Repo | Change | Criteria it delivers | PR | Status |
 | --- | --- | --- | --- | --- | --- |
 | 1 | factory | This plan | | #193, then this PR | done |
-| 2 | (laptop) | Give WSL more memory if there is room, then start a throwaway Backstage app and measure it | | | next |
+| 2 | (laptop) | Start a throwaway Backstage app within WSL's 5 GB and measure it | | | next |
 | 3 | github-repos, factory | `var.repos` entry, held for the user's yes; the deck's estate map names the repo | | | |
 | 4 | developer-portal | The app and the catalogue script, with tests | 1, 5 | | |
 | 5 | factory, developer-portal | `--json` on `scripts/standard-check.py`, then scorecards from it | 2 | | |
