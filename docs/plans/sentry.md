@@ -26,13 +26,18 @@ place, readable by Claude and shown in Port, in a widely used tool. New Relic wa
 6. Given a workflow fails on a default branch, or a deployment fails, when
    Claude reads Sentry, then there is an issue naming the repo and workflow,
    with a link to the run and the failed job's log.
-7. Given the daily estate check runs, when Sentry has new issues, then it
+7. Given a deployment succeeds, when Claude reads Sentry, then that version is
+   recorded as a release deployed at that time, so an error can be traced to the
+   version it first appeared in.
+8. Given the daily estate check runs, when Sentry has new issues, then it
    reports them, and it can't change anything in Sentry.
 
 ## Out of scope
 
 - Page timings, traces, and a searchable copy of every log line.
-- Successful workflow runs, and failures on pull requests.
+- Successful workflow runs other than deployments, and failures on pull requests.
+- Deployment statistics (how often, success rate, lead time, time to fix):
+  obsview and gcp-observability already work these out, and serve them over MCP.
 - obsview, security-testing and repo-agent, until this has proved useful.
 - The parked apps, market-agent and terraform-root-aks.
 - Replacing obsview or gcp-observability: they also cover costs, backups,
@@ -74,8 +79,8 @@ place, readable by Claude and shown in Port, in a widely used tool. New Relic wa
 | 5 | finances | Errors to Sentry | 1–5 | | |
 | 6 | health | Errors to Sentry, and no exercise names, dates or Garmin IDs in its log lines. Its Azure standby sends nothing | 1–5 | | |
 | 7 | career | Errors to Sentry | 1–5 | | |
-| 8 | gcp-observability | Failed runs on default branches and failed deployments, with their logs | 6 | | |
-| 9 | (claude.ai) | The daily estate check reads Sentry | 7 | | |
+| 8 | gcp-observability | Failed runs on default branches and failed deployments, with their logs, and each successful deployment as a release | 6, 7 | | |
+| 9 | (claude.ai) | The daily estate check reads Sentry | 8 | | |
 | 10 | (the user) | Remove New Relic's Port integration, keys and account | | | |
 
 ## Risks and rollback
