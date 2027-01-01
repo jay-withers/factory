@@ -24,7 +24,8 @@ place, readable by Claude and shown in Port, in a widely used tool. New Relic wa
    is capped, so the month's allowance lasts.
 5. Given an open issue, when the user opens Port, then it is there.
 6. Given a workflow fails on a default branch, or a deployment fails, when
-   Claude reads Sentry, then there is an issue naming the repo and workflow.
+   Claude reads Sentry, then there is an issue naming the repo and workflow,
+   with a link to the run and the failed job's log.
 7. Given the daily estate check runs, when Sentry has new issues, then it
    reports them, and it can't change anything in Sentry.
 
@@ -47,6 +48,9 @@ place, readable by Claude and shown in Port, in a widely used tool. New Relic wa
 - **Proved first, 2027-01-01**: one made-up error was read by Claude, by a cloud
   scheduled task and by Port's integration, whose token needs only read access.
 - **Errors only, from a list of allowed fields**, built in `appkit.sentry`.
+- **Failed jobs' logs go too, passing ones don't** (the user, 2027-01-01). They
+  are already public on GitHub, which masks secrets, and about 24 runs a week
+  fail on default branches.
 - **Cloud logs stay as they are.** Both dashboards and the daily check read them,
   and they cost nothing today.
 - **career keeps Application Insights**, since only its errors go to Sentry.
@@ -70,7 +74,7 @@ place, readable by Claude and shown in Port, in a widely used tool. New Relic wa
 | 5 | finances | Errors to Sentry | 1–5 | | |
 | 6 | health | Errors to Sentry, and no exercise names, dates or Garmin IDs in its log lines. Its Azure standby sends nothing | 1–5 | | |
 | 7 | career | Errors to Sentry | 1–5 | | |
-| 8 | gcp-observability | Failed runs on default branches and failed deployments | 6 | | |
+| 8 | gcp-observability | Failed runs on default branches and failed deployments, with their logs | 6 | | |
 | 9 | (claude.ai) | The daily estate check reads Sentry | 7 | | |
 | 10 | (the user) | Remove New Relic's Port integration, keys and account | | | |
 
