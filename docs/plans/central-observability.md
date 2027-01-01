@@ -26,7 +26,7 @@ comes if something is retired afterwards.
 4. Given 50 requests followed by a scale to zero, when the traces are counted,
    then at least 95% arrived.
 5. Given the trial app is sending, when the user opens it in Port, then they see
-   its open issues and performance from New Relic.
+   its open issues and performance from New Relic. (Met in part: see Decisions.)
 
 ## Out of scope
 
@@ -71,13 +71,20 @@ comes if something is retired afterwards.
 - **Decide that again before health or finances send anything**: the key could
   read their data too.
 
+- **Port shows a score, not response times** (found 2027-01-01). Its integration
+  fills in response time, throughput and error rate only for apps running New
+  Relic's own agent. It does show service levels, but seemingly scored over the
+  last hour, so an app nobody has just visited reads blank.
+- **The two service levels are made by hand**: 95% of page requests under 3
+  seconds, and 99% without a 5xx, over 7 days, leaving out `/static`. New Relic's
+  automatic ones count a metric we don't send, so they were changed to count
+  `Span`.
+
 ## Open questions
 
 - Is EU storage free? The account is in the EU (2027-01-01), but New Relic's
   pricing lists EU storage as a paid extra of $0.05 a GB. Check its usage page
   after the first week.
-- Does Port's free plan include the integration, and does it show apps that send
-  OpenTelemetry? Port's pages don't say. Step 6 finds out.
 - Carry on after two weeks? Yes only if most of these hold: the user opened
   New Relic by choice and it was bearable on a phone; it explained a slow or
   failed request the dashboards couldn't; outcome 4 was met; pages and cold
@@ -92,11 +99,13 @@ comes if something is retired afterwards.
 | 3 | appkit | A `telemetry` module and an `otel` extra, adapted from career's Azure-only one | 2, 3 | appkit#55 | done, v0.15.0 |
 | 4 | gcp-observability | Turn it on, with an `OTLP-TOKEN` secret the user fills in. Then a new revision picks it up | 1, 3, 4 | gcp-observability#41 | done 2027-01-01, v0.7.0. 50 of 50 test visits arrived, and their fields held nothing private |
 | 5 | factory | The architecture deck, delivery.md and greenfield.md | | #203 | done |
-| 6 | (Port) | The New Relic integration, for the trial app | 5 | | |
+| 6 | (Port) | The New Relic integration, for the trial app | 5, in part | | done 2027-01-01 |
 | 7 | (the user) | Use it for two weeks, then answer the open question | | | |
 
 After a yes, a second plan covers a Terraform repo for the dashboards, the
-other apps (repo-agent first, as AWS has nothing) and which old pages to retire. health and finances join only once the user has seen
+other apps (repo-agent first, as AWS has nothing) and which old pages to retire. It would also put the service levels in Terraform, and have
+developer-portal's daily sync copy their 7-day scores into Port, in place of Port's
+own integration and its key. health and finances join only once the user has seen
 exactly what the trial sent.
 
 ## Risks and rollback
