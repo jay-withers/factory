@@ -287,8 +287,8 @@ Apps on GCP (health, finances, gcp-observability) need bootstrap first, for thei
 project, deploy identity and state prefix, and foundation before their first
 apply, for the ghcr.io proxy. Then follow each one's README "First-time
 setup". Domain mappings are made by hand, and gcp-observability's security and
-delivery feeds need its GitHub App. Its telemetry needs a New Relic ingest key in
-`OTLP-TOKEN`, and is off without one. After health's and gcp-observability's first
+delivery feeds need its GitHub App. Its errors go to Sentry once its
+project's DSN is in `SENTRY-DSN`, and nowhere without one. After health's and gcp-observability's first
 apply, apply bootstrap again: its grants to their runtime accounts fail until
 those accounts exist. health's Azure standby (`terraform/standby`) needs Azure steps
 5 and 6 first, and then health's Google runtime account, whose numeric ID it trusts.
@@ -316,7 +316,6 @@ environment, and repo-agent's README covers the rest.
 | Organization ID `668995077740`, billing account `01B172-6360A2-5D15E2` | gcp-landingzone `bootstrap/terraform.tfvars` | New Google organization or billing account |
 | Platform project number `729113118420` (in the Workload Identity provider's name) | github-repos `terraform.tfvars` (`pipeline_environments`' `gcp` blocks) | New platform project |
 | `jaywithers-platform`, `jaywithers-health-dev`, `jaywithers-finances-dev`, `jaywithers-observability-dev`, `jaywithers-tfstate` | gcp-landingzone `bootstrap/terraform.tfvars` and `foundation/terraform.tfvars`, the bucket also in `bootstrap/versions.tf`'s and `foundation/versions.tf`'s backend blocks (and the gcloud steps in its README); the platform project's, health's, finances' and observability's service accounts, and the events project, also in github-repos `terraform.tfvars` (`pipeline_environments`) | Never reusable once deleted: a new organization needs new IDs |
-| `otlp_endpoint` (New Relic's EU region) | gcp-observability `terraform/environments/dev.tfvars` | New Relic account in another region |
 | AWS account `346899848944` | aws-landingzone `environments/dev.tfvars` | New AWS account |
 | S3 bucket `jaywithers-tfstate` (globally unique) | aws-landingzone `environments/dev.tfvars`, `versions.tf` and `Makefile`, repo-agent `backends/dev.hcl` | New AWS account, while the old bucket exists |
 | `monthly_budget = 10` | azure-landingzone `governance/terraform.tfvars`; observability's obsview `BUDGET` setting (default 10), kept equal | A subscription without the Visual Studio credit: set what you'd pay, since nothing stops spend there |
