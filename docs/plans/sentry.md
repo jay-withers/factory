@@ -78,9 +78,9 @@ place, readable by Claude and shown in Port, in a widely used tool. New Relic wa
 | # | Repo | Change | Criteria it delivers | PR | Status |
 | --- | --- | --- | --- | --- | --- |
 | 1 | factory | This plan | | #206 | done |
-| 2 | appkit | A `sentry` module and extra | 1–4 | | |
-| 3 | gcp-observability | Sentry in, New Relic out. Deleting the `OTLP-TOKEN` secret holds its `cd-terraform` run for the user's yes | 1–5 | | |
-| 4 | appkit | Remove `telemetry` and the `otel` extra, which nothing then uses | | | |
+| 2 | appkit | A `sentry` module and extra | 1–4 | appkit#56, #57 | done, v0.16.1 |
+| 3 | gcp-observability | Sentry in, New Relic out of the app | 1–5 | gcp-observability#42 | live 2027-01-01, v0.8.0; waits for the user to store the DSN |
+| 4 | appkit, gcp-observability | Remove what New Relic leaves: `telemetry` and the `otel` extra, then the `OTLP-TOKEN` secret and `otlp_endpoint` output, kept until v0.7.0 is no longer a rollback target. Deleting the secret holds its `cd-terraform` run for the user's yes | | | |
 | 5 | finances | Errors to Sentry | 1–5 | | |
 | 6 | health | Errors to Sentry, and no exercise names, dates or Garmin IDs in its log lines. Its Azure standby sends nothing | 1–5 | | |
 | 7 | career | Errors to Sentry | 1–5 | | |
