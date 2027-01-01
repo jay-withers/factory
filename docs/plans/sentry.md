@@ -12,9 +12,9 @@ place, readable by Claude and shown in Port, in a widely used tool. New Relic wa
 
 ## Outcome
 
-1. Given an app crashes or logs an error, when Claude reads Sentry, then there
-   is one issue for it, with its version, its page's route and where in the code
-   it happened.
+1. Given an app or one of its background jobs crashes or logs an error, when
+   Claude reads Sentry, then there is one issue for it, with its version, its
+   page's route or job's name, and where in the code it happened.
 2. Given a request with a query string, cookie, client IP or typed value, when
    its error is sent, then none of those are in it, and nor is the exception's
    message.
