@@ -29,12 +29,15 @@ place, readable by Claude and shown in Port, in a widely used tool. New Relic wa
 7. Given a deployment succeeds, when Claude reads Sentry, then that version is
    recorded as a release deployed at that time, so an error can be traced to the
    version it first appeared in.
-8. Given the daily estate check runs, when Sentry has new issues, then it
+8. Given a slow page, when Claude reads Sentry, then it sees the page's route,
+   how long it took and which outside calls it waited on, with nothing typed or
+   personal in it.
+9. Given the daily estate check runs, when Sentry has new issues, then it
    reports them, and it can't change anything in Sentry.
 
 ## Out of scope
 
-- Page timings, traces, and a searchable copy of every log line.
+- A searchable copy of every log line.
 - Successful workflow runs other than deployments, and failures on pull requests.
 - Deployment statistics (how often, success rate, lead time, time to fix):
   obsview and gcp-observability already work these out, and serve them over MCP.
@@ -52,7 +55,9 @@ place, readable by Claude and shown in Port, in a widely used tool. New Relic wa
   is in the EU region, which can't be changed later.
 - **Proved first, 2027-01-01**: one made-up error was read by Claude, by a cloud
   scheduled task and by Port's integration, whose token needs only read access.
-- **Errors only, from a list of allowed fields**, built in `appkit.sentry`.
+- **Errors first, from a list of allowed fields**, built in `appkit.sentry`.
+- **Slow pages next, once errors work** (the user, 2027-01-01). The free plan
+  takes 5 million timing records a month.
 - **Failed jobs' logs go too, passing ones don't** (the user, 2027-01-01). They
   are already public on GitHub, which masks secrets, and about 24 runs a week
   fail on default branches.
@@ -72,7 +77,7 @@ place, readable by Claude and shown in Port, in a widely used tool. New Relic wa
 
 | # | Repo | Change | Criteria it delivers | PR | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1 | factory | This plan | | | |
+| 1 | factory | This plan | | #206 | done |
 | 2 | appkit | A `sentry` module and extra | 1–4 | | |
 | 3 | gcp-observability | Sentry in, New Relic out. Deleting the `OTLP-TOKEN` secret holds its `cd-terraform` run for the user's yes | 1–5 | | |
 | 4 | appkit | Remove `telemetry` and the `otel` extra, which nothing then uses | | | |
@@ -80,8 +85,9 @@ place, readable by Claude and shown in Port, in a widely used tool. New Relic wa
 | 6 | health | Errors to Sentry, and no exercise names, dates or Garmin IDs in its log lines. Its Azure standby sends nothing | 1–5 | | |
 | 7 | career | Errors to Sentry | 1–5 | | |
 | 8 | gcp-observability | Failed runs on default branches and failed deployments, with their logs, and each successful deployment as a release | 6, 7 | | |
-| 9 | (claude.ai) | The daily estate check reads Sentry | 8 | | |
-| 10 | (the user) | Remove New Relic's Port integration, keys and account | | | |
+| 9 | appkit, then gcp-observability, finances, health and career | Page timings | 8 | | |
+| 10 | (claude.ai) | The daily estate check reads Sentry | 9 | | |
+| 11 | (the user) | Remove New Relic's Port integration, keys and account | | | |
 
 ## Risks and rollback
 
