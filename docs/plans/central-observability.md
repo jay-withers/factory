@@ -1,6 +1,8 @@
 # Central observability: a New Relic trial
 
-**Status:** in progress (approved by the user 2027-01-01)
+**Status:** stopped 2027-01-01, replaced by [Sentry](sentry.md): New Relic's free
+plan has no MCP, which is how the daily estate check reads the estate. It stays
+on gcp-observability until that plan's step 3.
 **Owner of decisions:** the user.
 
 ## Why
@@ -100,7 +102,7 @@ comes if something is retired afterwards.
 | 4 | gcp-observability | Turn it on, with an `OTLP-TOKEN` secret the user fills in. Then a new revision picks it up | 1, 3, 4 | gcp-observability#41 | done 2027-01-01, v0.7.0. 50 of 50 test visits arrived, and their fields held nothing private |
 | 5 | factory | The architecture deck, delivery.md and greenfield.md | | #203 | done |
 | 6 | (Port) | The New Relic integration, for the trial app | 5, in part | | done 2027-01-01 |
-| 7 | (the user) | Use it for two weeks, then answer the open question | | | |
+| 7 | (the user) | Use it for two weeks, then answer the open question | | | dropped |
 
 After a yes, a second plan covers a Terraform repo for the dashboards, the
 other apps (repo-agent first, as AWS has nothing) and which old pages to retire. It would also put the service levels in Terraform, and have

@@ -1,0 +1,84 @@
+# Errors in Sentry
+
+**Status:** in progress (approved by the user 2027-01-01)
+**Owner of decisions:** the user.
+
+## Why
+
+The user rarely opens the dashboards: the daily estate check reads obsview and
+gcp-observability over MCP instead. They still want errors from every app in one
+place, readable by Claude and shown in Port, in a widely used tool. New Relic was
+[tried first](central-observability.md), but its free plan has no MCP.
+
+## Outcome
+
+1. Given an app crashes or logs an error, when Claude reads Sentry, then there
+   is one issue for it, with its version, its page's route and where in the code
+   it happened.
+2. Given a request with a query string, cookie, client IP or typed value, when
+   its error is sent, then none of those are in it, and nor is the exception's
+   message.
+3. Given no Sentry address, a wrong one, or Sentry being down, when an app is
+   used, then every page and `/ready` still work.
+4. Given the same error thousands of times, when it is logged, then what is sent
+   is capped, so the month's allowance lasts.
+5. Given an open issue, when the user opens Port, then it is there.
+6. Given a workflow fails on a default branch, or a deployment fails, when
+   Claude reads Sentry, then there is an issue naming the repo and workflow.
+7. Given the daily estate check runs, when Sentry has new issues, then it
+   reports them, and it can't change anything in Sentry.
+
+## Out of scope
+
+- Page timings, traces, and a searchable copy of every log line.
+- Successful workflow runs, and failures on pull requests.
+- obsview, security-testing and repo-agent, until this has proved useful.
+- The parked apps, market-agent and terraform-root-aks.
+- Replacing obsview or gcp-observability: they also cover costs, backups,
+  deployments, security findings and drift.
+
+## Decisions
+
+- **Sentry** (the user, 2027-01-01). Of New Relic, Grafana Cloud, Honeycomb and
+  Sentry, it was the only one found with a free plan, MCP on that plan and a
+  Port integration.
+- **Its free plan**: one user, 5,000 errors a month, kept 30 days. The account
+  is in the EU region, which can't be changed later.
+- **Proved first, 2027-01-01**: one made-up error was read by Claude, by a cloud
+  scheduled task and by Port's integration, whose token needs only read access.
+- **Errors only, from a list of allowed fields**, built in `appkit.sentry`.
+- **Cloud logs stay as they are.** Both dashboards and the daily check read them,
+  and they cost nothing today.
+- **career keeps Application Insights**, since only its errors go to Sentry.
+- **The daily check waits for read-only access.** Listing permitted tools on the
+  test task didn't hide Sentry's write tools, and an error can carry a
+  stranger's text.
+
+## Open questions
+
+- How can the daily check's access to Sentry be made read-only?
+- Is it useful enough to add obsview, security-testing and repo-agent?
+
+## Steps
+
+| # | Repo | Change | Criteria it delivers | PR | Status |
+| --- | --- | --- | --- | --- | --- |
+| 1 | factory | This plan | | | |
+| 2 | appkit | A `sentry` module and extra | 1–4 | | |
+| 3 | gcp-observability | Sentry in, New Relic out. Deleting the `OTLP-TOKEN` secret holds its `cd-terraform` run for the user's yes | 1–5 | | |
+| 4 | appkit | Remove `telemetry` and the `otel` extra, which nothing then uses | | | |
+| 5 | finances | Errors to Sentry | 1–5 | | |
+| 6 | health | Errors to Sentry, and no exercise names, dates or Garmin IDs in its log lines. Its Azure standby sends nothing | 1–5 | | |
+| 7 | career | Errors to Sentry | 1–5 | | |
+| 8 | gcp-observability | Failed runs on default branches and failed deployments | 6 | | |
+| 9 | (claude.ai) | The daily estate check reads Sentry | 7 | | |
+| 10 | (the user) | Remove New Relic's Port integration, keys and account | | | |
+
+## Risks and rollback
+
+- **Personal data reaches a third party.** The allowed fields and their tests,
+  and starting with the least private app.
+- **The free plan shrinks or the allowance runs out.** The cap in each app; the
+  cloud logs still have every error.
+- **Undo:** disable the app's `SENTRY-DSN` secret and start a new revision.
+  Nothing else depends on it.
