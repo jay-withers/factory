@@ -1,0 +1,109 @@
+# Central observability: a New Relic trial
+
+**Status:** in progress (approved by the user 2027-01-01)
+**Owner of decisions:** the user.
+
+## Why
+
+Monitoring is split by cloud: obsview for Azure, gcp-observability for Google,
+and no dashboard for AWS (repo-agent). Neither dashboard shows a slow request
+step by step, or searches logs across apps. The user wants one place to look,
+deeper debugging, less to maintain, and experience with a real tool.
+
+This trials New Relic's free plan on one app, then decides. While both
+dashboards stay it is a third thing to look after, so "less to maintain" only
+comes if something is retired afterwards.
+
+## Outcome
+
+1. Given a page load on the trial app, when the user opens New Relic, then they
+   see that request, the calls it made and how long each took.
+2. Given a request with a query string, cookie, client IP or sign-in code, when
+   its trace and log lines are exported, then none of those are in them,
+   tracebacks included.
+3. Given no token, a wrong token or New Relic being down, when the app is used,
+   then every page and `/ready` still work.
+4. Given 50 requests followed by a scale to zero, when the traces are counted,
+   then at least 95% arrived.
+5. Given the trial app is sending, when the user opens it in Port, then they see
+   its open issues and performance from New Relic.
+
+## Out of scope
+
+- Alerts, and moving the daily estate check.
+- Changing obsview, or retiring either dashboard during the trial.
+- The parked apps, market-agent and terraform-root-aks.
+
+## Decisions
+
+- **Hosted, on a free plan** (the user), not one home-made app, a front page
+  over both dashboards, or a self-hosted stack that needs an always-on server.
+- **Both dashboards stay** (the user), at least until the trial is judged.
+- **New Relic** (the user), because Port has an integration for it. Grafana
+  Cloud was approved first, but no Port integration was found for it and its
+  dashboards can't be embedded there. Datadog has one, but its free plan lists
+  only basic monitoring of five hosts.
+- **Its free plan:** 100 GB a month in total, one full user, no card, data kept
+  at least 8 days. Past 100 GB it stops taking data until the next month.
+- **Sent over OpenTelemetry**, so changing tool means changing an endpoint and a
+  token.
+- **gcp-observability first.** It holds no health or money data, and its pages
+  wait on several Google APIs, so traces should be useful.
+- **Traces and logs, no app metrics.** Apps that scale to zero make poor metric
+  sources, and request rate, errors and speed can be read from traces.
+- **No cloud credentials in New Relic.** Apps push with an ingest key, which
+  can't read anything back. Letting it query each cloud would give a third party long-lived access.
+- **Only listed fields leave.** Route template, method, status, timing,
+  outbound host, app name, version, cloud, and the app's own log lines. Never a
+  query string, body, header, cookie, client IP, user agent or sign-in callback.
+  Log lines and tracebacks are free text, so their URLs lose the query string.
+- **Sent in the background and flushed at shutdown.** Cloud Run slows the CPU
+  between requests, so some may arrive late or be lost. The trial measures it.
+  CPU that is always on would cost money.
+- **The dashboard is made by hand during the trial.** A Terraform repo for it
+  comes only after a yes.
+- **Port reads New Relic, last.** Port would hold performance and issue data,
+  which isn't public, unlike everything it holds now. The integration waits
+  until the trial app is sending and its key's access is known.
+
+## Open questions
+
+- Is EU storage free? New Relic's pricing lists it as a paid extra. If it is,
+  the trial can use the US, as the trial app holds no personal data. health and
+  finances would need the question asked again.
+- How much can the key Port needs do, does Port's free plan include the
+  integration, and does it show apps that send OpenTelemetry? Port's page says
+  none of these. Answer before step 6.
+- Carry on after two weeks? Yes only if most of these hold: the user opened
+  New Relic by choice and it was bearable on a phone; it explained a slow or
+  failed request the dashboards couldn't; outcome 4 was met; pages and cold
+  starts got no noticeably slower; and usage stayed under 10% of the free plan.
+
+## Steps
+
+| # | Repo | Change | Criteria it delivers | PR | Status |
+| --- | --- | --- | --- | --- | --- |
+| 1 | factory | This plan | | | |
+| 2 | (New Relic) | The user signs up on the free plan, without a card, picking the EU only if it is free, and makes an ingest key | | | |
+| 3 | appkit | A `telemetry` module and an `otel` extra, adapted from career's Azure-only one | 2, 3 | | |
+| 4 | gcp-observability | Turn it on, with an `OTLP-TOKEN` secret the user fills in. Then a new deploy picks it up | 1, 3, 4 | | |
+| 5 | factory | The architecture deck, delivery.md and greenfield.md | | | |
+| 6 | (Port) | The New Relic integration, for the trial app | 5 | | |
+| 7 | (the user) | Use it for two weeks, then answer the open question | | | |
+
+After a yes, a second plan covers a Terraform repo for the dashboards, the
+other apps (repo-agent first, as AWS has nothing) and which old pages to retire. health and finances join only once the user has seen
+exactly what the trial sent.
+
+## Risks and rollback
+
+- **Personal data reaches a third party.** The list of allowed fields, its
+  tests, and starting with the least private app.
+- **Slower cold starts from the extra libraries.** Over half a second counts
+  against carrying on.
+- **The free plan shrinks.** Only the endpoint and token change.
+- **A key for Port that can do too much.** If it can't be limited to reading,
+  Port gets a link to New Relic instead.
+- **Undo:** remove the Port integration, delete the account, and revert step 4.
+  That revert deletes the secret, so its `cd-terraform` run waits for the user's
+  yes. Nothing else depends on it.
