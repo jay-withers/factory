@@ -68,9 +68,9 @@ comes if something is retired afterwards.
 
 ## Open questions
 
-- Is EU storage free? New Relic's pricing lists it as a paid extra. If it is,
-  the trial can use the US, as the trial app holds no personal data. health and
-  finances would need the question asked again.
+- Is EU storage free? The account is in the EU (2027-01-01), but New Relic's
+  pricing lists EU storage as a paid extra of $0.05 a GB. Check its usage page
+  after the first week.
 - How much can the key Port needs do, does Port's free plan include the
   integration, and does it show apps that send OpenTelemetry? Port's page says
   none of these. Answer before step 6.
@@ -83,10 +83,10 @@ comes if something is retired afterwards.
 
 | # | Repo | Change | Criteria it delivers | PR | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1 | factory | This plan | | | |
-| 2 | (New Relic) | The user signs up on the free plan, without a card, picking the EU only if it is free, and makes an ingest key | | | |
-| 3 | appkit | A `telemetry` module and an `otel` extra, adapted from career's Azure-only one | 2, 3 | | |
-| 4 | gcp-observability | Turn it on, with an `OTLP-TOKEN` secret the user fills in. Then a new deploy picks it up | 1, 3, 4 | | |
+| 1 | factory | This plan | | #202 | done |
+| 2 | (New Relic) | The user signs up on the free plan, without a card, picking the EU only if it is free, and makes an ingest key | | | done 2027-01-01, EU |
+| 3 | appkit | A `telemetry` module and an `otel` extra, adapted from career's Azure-only one | 2, 3 | appkit#55 | done, v0.15.0 |
+| 4 | gcp-observability | Turn it on, with an `OTLP-TOKEN` secret the user fills in. Then a new revision picks it up | 1, 3, 4 | gcp-observability#41 | merged, needs the key |
 | 5 | factory | The architecture deck, delivery.md and greenfield.md | | | |
 | 6 | (Port) | The New Relic integration, for the trial app | 5 | | |
 | 7 | (the user) | Use it for two weeks, then answer the open question | | | |

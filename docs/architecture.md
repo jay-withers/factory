@@ -248,8 +248,8 @@ flowchart LR
   security-testing TypeScript on the ZAP image (with `node` copied out of
   dev-containers' `node-app`), so neither uses appkit or python-app.
 - **appkit** is the shared library: security headers, the passcode gate, Google sign-in,
-  secret resolution, `selfcheck`, the backup job and `appkit.mcp`. A fix
-  there reaches every app on its next bump.
+  secret resolution, `selfcheck`, the backup job, `appkit.mcp` and
+  `appkit.telemetry`. A fix there reaches every app on its next bump.
 - **Claude can read the apps.** health, finances, career, gcp-observability
   and obsview each serve a read-only MCP server at `/mcp` for a claude.ai
   connector. Each takes its own bearer token (`MCP-TOKEN`), never the
@@ -514,6 +514,8 @@ flowchart LR
   person(["you"]) -- "applies" --> boot
   gha["GitHub Actions"] -- "Workload Identity Federation" --> found
   gha -- "daily costs, security<br/>and delivery feeds" --> logs
+  nr["New Relic (EU), a trial"]
+  obsg -- "its own traces and logs" --> nr
 ```
 
 - `gcp-landingzone` is the counterpart of azure-landingzone. Org policy plays
@@ -532,6 +534,9 @@ flowchart LR
   with deploy events. gcp-observability reads them, and its scheduled
   workflows add costs, security findings and delivery. It uses nothing from
   Azure, so it works in an Azure outage.
+- **gcp-observability also sends its own traces and logs to New Relic**, as a
+  trial of one tool for every app ([the plan](plans/central-observability.md)).
+  It raises no alerts, and the app works the same without it.
 - health, finances and gcp-observability each serve a read-only MCP server
   at `/mcp` (slide 4), behind its own bearer token (`MCP-TOKEN` in Secret
   Manager), not the passcode. health's returns every stored record, medical
