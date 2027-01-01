@@ -62,18 +62,22 @@ comes if something is retired afterwards.
   CPU that is always on would cost money.
 - **The dashboard is made by hand during the trial.** A Terraform repo for it
   comes only after a yes.
-- **Port reads New Relic, last.** Port would hold performance and issue data,
-  which isn't public, unlike everything it holds now. The integration waits
-  until the trial app is sending and its key's access is known.
+- **Port reads New Relic with a key that isn't read-only** (the user,
+  2027-01-01), for the trial only. New Relic's free plan can't change a group's
+  role, so the key belongs to a separate Basic user, `port`, whose group is a
+  product admin. It may be able to change things in New Relic, but reaches
+  nothing else, and deleting that user ends it. Port then holds performance
+  data, which isn't public, unlike everything else it holds.
+- **Decide that again before health or finances send anything**: the key could
+  read their data too.
 
 ## Open questions
 
 - Is EU storage free? The account is in the EU (2027-01-01), but New Relic's
   pricing lists EU storage as a paid extra of $0.05 a GB. Check its usage page
   after the first week.
-- How much can the key Port needs do, does Port's free plan include the
-  integration, and does it show apps that send OpenTelemetry? Port's page says
-  none of these. Answer before step 6.
+- Does Port's free plan include the integration, and does it show apps that send
+  OpenTelemetry? Port's pages don't say. Step 6 finds out.
 - Carry on after two weeks? Yes only if most of these hold: the user opened
   New Relic by choice and it was bearable on a phone; it explained a slow or
   failed request the dashboards couldn't; outcome 4 was met; pages and cold
@@ -86,8 +90,8 @@ comes if something is retired afterwards.
 | 1 | factory | This plan | | #202 | done |
 | 2 | (New Relic) | The user signs up on the free plan, without a card, picking the EU only if it is free, and makes an ingest key | | | done 2027-01-01, EU |
 | 3 | appkit | A `telemetry` module and an `otel` extra, adapted from career's Azure-only one | 2, 3 | appkit#55 | done, v0.15.0 |
-| 4 | gcp-observability | Turn it on, with an `OTLP-TOKEN` secret the user fills in. Then a new revision picks it up | 1, 3, 4 | gcp-observability#41 | merged, needs the key |
-| 5 | factory | The architecture deck, delivery.md and greenfield.md | | | |
+| 4 | gcp-observability | Turn it on, with an `OTLP-TOKEN` secret the user fills in. Then a new revision picks it up | 1, 3, 4 | gcp-observability#41 | done 2027-01-01, v0.7.0. 50 of 50 test visits arrived, and their fields held nothing private |
+| 5 | factory | The architecture deck, delivery.md and greenfield.md | | #203 | done |
 | 6 | (Port) | The New Relic integration, for the trial app | 5 | | |
 | 7 | (the user) | Use it for two weeks, then answer the open question | | | |
 
@@ -102,8 +106,8 @@ exactly what the trial sent.
 - **Slower cold starts from the extra libraries.** Over half a second counts
   against carrying on.
 - **The free plan shrinks.** Only the endpoint and token change.
-- **A key for Port that can do too much.** If it can't be limited to reading,
-  Port gets a link to New Relic instead.
+- **Port's New Relic key is stolen.** It could change New Relic's settings and
+  read the trial app's data. Delete the `port` user.
 - **Undo:** remove the Port integration, delete the account, and revert step 4.
   That revert deletes the secret, so its `cd-terraform` run waits for the user's
   yes. Nothing else depends on it.
