@@ -81,8 +81,8 @@ Repos with this flow:
   creates the secret and its accessor grant, and the user stores the value by
   hand, like the other secrets. `/mcp` answers 503 before the apply and 404
   until a value is stored. The rest of the app is unaffected either way.
-  gcp-observability's Sentry address (`SENTRY-DSN`) is made the same way. A new
-  revision picks it up, and the app runs without it.
+  Each one's Sentry address (`SENTRY-DSN`) is made the same way. A new
+  revision picks it up, jobs on their next run, and the app runs without it.
   health also has a standby on Azure, which cloudflare's failover Worker sends people to
   when Google fails ([the plan](plans/health-failover.md)). `cd-publish` deploys each release to it once
   Google's smoke test has passed, as the app `health-standby`, with its own lock and

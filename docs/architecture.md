@@ -515,7 +515,7 @@ flowchart LR
   gha["GitHub Actions"] -- "Workload Identity Federation" --> found
   gha -- "daily costs, security<br/>and delivery feeds" --> logs
   sentry["Sentry (EU)"]
-  obsg -- "its own errors" --> sentry
+  run & obsg -- "their own errors" --> sentry
 ```
 
 - `gcp-landingzone` is the counterpart of azure-landingzone. Org policy plays
@@ -534,10 +534,11 @@ flowchart LR
   with deploy events. gcp-observability reads them, and its scheduled
   workflows add costs, security findings and delivery. It uses nothing from
   Azure, so it works in an Azure outage.
-- **gcp-observability sends its own errors to Sentry**, the first app of several
+- **These three send their own errors, and their jobs', to Sentry**
   ([the plan](plans/sentry.md)): types, stack frames and log templates, never
   an error's text. Claude reads them over Sentry's MCP server and Port shows the
-  open issues. The app works the same without it.
+  open issues. The apps work the same without it, and health's Azure standby
+  sends nothing.
 - health, finances and gcp-observability each serve a read-only MCP server
   at `/mcp` (slide 4), behind its own bearer token (`MCP-TOKEN` in Secret
   Manager), not the passcode. health's returns every stored record, medical
