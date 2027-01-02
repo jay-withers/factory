@@ -81,9 +81,9 @@ place, readable by Claude and shown in Port, in a widely used tool. New Relic wa
 | 2 | appkit | A `sentry` module and extra | 1–4 | appkit#56, #57, #58, #60 | done, v1.0.1 |
 | 3 | gcp-observability | Sentry in, New Relic out of the app | 1–5 | gcp-observability#42 | live 2027-01-01, v0.8.0, DSN stored |
 | 4 | appkit, gcp-observability | Remove what New Relic leaves: `telemetry` and the `otel` extra, then the `OTLP-TOKEN` secret and `otlp_endpoint` output, kept until v0.7.0 is no longer a rollback target. Deleting the secret holds its `cd-terraform` run for the user's yes | | appkit#59 | appkit done, v1.0.0 |
-| 5 | finances | Errors to Sentry | 1–5 | finances#408 | live 2027-01-02, v0.47.0; waits for the user to store the DSN |
-| 6 | health | Errors to Sentry, and no exercise names, dates or Garmin IDs in its log lines. Its Azure standby sends nothing | 1–5 | health#493 | merged 2027-01-02; waits for the user to store the DSN |
-| 7 | career | Errors to Sentry | 1–5 | | |
+| 5 | finances | Errors to Sentry | 1–5 | finances#408 | live 2027-01-02, v0.47.0, DSN stored; a forced error from its `digest` job arrived the same day |
+| 6 | health | Errors to Sentry, and no exercise names, dates or Garmin IDs in its log lines. Its Azure standby sends nothing | 1–5 | health#493 | live 2027-01-02, v0.86.0, DSN stored |
+| 7 | career | Errors to Sentry | 1–5 | career#380 | merged 2027-01-02; waits for the user to store the DSN |
 | 8 | gcp-observability | Failed runs on default branches and failed deployments, with their logs, and each successful deployment as a release | 6, 7 | | |
 | 9 | appkit, then gcp-observability, finances, health and career | Page timings | 8 | | |
 | 10 | (claude.ai) | The daily estate check reads Sentry | 9 | | |
