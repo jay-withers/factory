@@ -324,7 +324,9 @@ deploys aren't.
   emitter. The daily estate check reads both. Two days because every
   emitter is daily and **GitHub starts scheduled runs 5–8 hours late**
   (November 2026, every repo), and drops most hourly ones: nothing here
-  should need a schedule to fire on time, or more than daily. A repo whose identity
+  should need a schedule to fire on time, or more than daily.
+  (gcp-observability's `schedule-sentry` asks for every 30 minutes, and each run
+  catches up on what the dropped ones missed.) A repo whose identity
   lacks `send_events` skips its row with a notice, and so goes unwatched.
 - **obsview** ([observability](https://github.com/jay-withers/observability)),
   which replaced Grafana, reads all five tables. Its Deployments view is
@@ -383,7 +385,9 @@ base image, an SDK or a tool. `deploy-on-merge: all` never holds a major.
 triggered it, and Renovate triggers most deploys. So a failed deploy or apply
 on `main` opens a **`deploy-failed`** issue that @-mentions you. A repeat
 failure comments on it, the next success closes it, and the digest lists it
-while open (`delivery.deploy_failed`).
+while open (`delivery.deploy_failed`). gcp-observability's `schedule-sentry` also
+sends failed deploys to Sentry with the job's log, but hours later: the issue
+is the prompt alert.
 
 **Drift outside Azure opens an issue.** A nightly drift check on Google
 Cloud or AWS has no event table to write to, so drift, or a plan that
@@ -770,6 +774,14 @@ and binds it, through the `github` Workload Identity pool, to the main-only
   account, which also reads the billing export. The last two feeds need a
   read-only GitHub App (`SECURITY_FEED_APP_ID` and `SECURITY_FEED_APP_KEY` on
   its `dev` environment) and skip without it.
+- **GitHub to Sentry:** gcp-observability's `schedule-sentry` sends failed runs
+  on every public repo's default branch, except the parked ones, to Sentry with
+  the failed job's log. It records each successful deploy of the apps that
+  report there as a release. It needs no cloud sign-in: only
+  `SENTRY_GITHUB_DSN` and `SENTRY_RELEASE_TOKEN` (an `org:ci` token) on its
+  `dev` environment, and each half skips without its own. It finds deploys by
+  the shared workflows' job names, so renaming a deploy stage stops releases
+  without an error.
 - **No drift event.** The events table is Azure's, so a GCP drift check
   opens a `drift` issue instead (v1.49.0+), as repo-agent's on AWS does.
 

@@ -289,7 +289,10 @@ project, deploy identity and state prefix, and foundation before their first
 apply, for the ghcr.io proxy. Then follow each one's README "First-time
 setup". Domain mappings are made by hand, and gcp-observability's security and
 delivery feeds need its GitHub App. Each app's errors go to Sentry once its
-Sentry project's DSN is in its `SENTRY-DSN`, and nowhere without one. After health's and gcp-observability's first
+Sentry project's DSN is in its `SENTRY-DSN`, and nowhere without one. GitHub's failures and releases need
+`SENTRY_GITHUB_DSN` and `SENTRY_RELEASE_TOKEN` on gcp-observability's `dev`
+environment; the Sentry organization and its EU address are literals in
+`src/observability/feeds/sentry.py`. After health's and gcp-observability's first
 apply, apply bootstrap again: its grants to their runtime accounts fail until
 those accounts exist. health's Azure standby (`terraform/standby`) needs Azure steps
 5 and 6 first, and then health's Google runtime account, whose numeric ID it trusts.
