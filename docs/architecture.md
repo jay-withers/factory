@@ -517,6 +517,7 @@ flowchart LR
   gha -- "daily costs, security<br/>and delivery feeds" --> logs
   sentry["Sentry (EU)"]
   run & obsg -- "their own errors" --> sentry
+  gha -- "failed runs with logs,<br/>and releases" --> sentry
 ```
 
 - `gcp-landingzone` is the counterpart of azure-landingzone. Org policy plays
@@ -540,6 +541,9 @@ flowchart LR
   an error's text. Claude reads them over Sentry's MCP server and Port shows the
   open issues. The apps work the same without it, and health's Azure standby
   sends nothing.
+- **GitHub's failures go there too**: a scheduled workflow in gcp-observability
+  sends failed runs from every repo, with the job's log, and records each
+  successful deploy as a release. Those logs are already public on GitHub.
 - health, finances and gcp-observability each serve a read-only MCP server
   at `/mcp` (slide 4), behind its own bearer token (`MCP-TOKEN` in Secret
   Manager), not the passcode. health's returns every stored record, medical

@@ -61,6 +61,9 @@ place, readable by Claude and shown in Port, in a widely used tool. New Relic wa
 - **Failed jobs' logs go too, passing ones don't** (the user, 2027-01-01). They
   are already public on GitHub, which masks secrets, and about 24 runs a week
   fail on default branches.
+- **GitHub's failures are collected on a schedule, not by a webhook** (the user,
+  2027-01-02): nothing public to secure. It asks for every 30 minutes, but
+  GitHub starts schedules hours late, so a failure can take hours to show.
 - **Cloud logs stay as they are.** Both dashboards and the daily check read them,
   and they cost nothing today.
 - **career keeps Application Insights**, since only its errors go to Sentry.
@@ -83,8 +86,8 @@ place, readable by Claude and shown in Port, in a widely used tool. New Relic wa
 | 4 | appkit, gcp-observability | Remove what New Relic leaves: `telemetry` and the `otel` extra, then the `OTLP-TOKEN` secret and `otlp_endpoint` output, kept until v0.7.0 is no longer a rollback target. Deleting the secret holds its `cd-terraform` run for the user's yes | | appkit#59 | appkit done, v1.0.0 |
 | 5 | finances | Errors to Sentry | 1–5 | finances#408 | live 2027-01-02, v0.47.0, DSN stored; a forced error from its `digest` job arrived the same day |
 | 6 | health | Errors to Sentry, and no exercise names, dates or Garmin IDs in its log lines. Its Azure standby sends nothing | 1–5 | health#493 | live 2027-01-02, v0.86.0, DSN stored |
-| 7 | career | Errors to Sentry | 1–5 | career#380 | merged 2027-01-02; waits for the user to store the DSN |
-| 8 | gcp-observability | Failed runs on default branches and failed deployments, with their logs, and each successful deployment as a release | 6, 7 | | |
+| 7 | career | Errors to Sentry | 1–5 | career#380 | live 2027-01-02, v0.35.0, DSN stored |
+| 8 | gcp-observability | Failed runs on default branches and failed deployments, with their logs, and each successful deployment as a release | 6, 7 | gcp-observability#43 | merged 2027-01-02; waits for the user to store its two secrets |
 | 9 | appkit, then gcp-observability, finances, health and career | Page timings | 8 | | |
 | 10 | (claude.ai) | The daily estate check reads Sentry | 9 | | |
 | 11 | (the user) | Remove New Relic's Port integration, keys and account | | | |
