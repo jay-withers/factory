@@ -72,7 +72,7 @@ Repos with this flow:
 
 - career, security-testing: app + infra. career's `/mcp` takes
   its own token (`MCP-TOKEN` in its Key Vault), set by hand like its other
-  secrets.
+  secrets. So is its Sentry address (`SENTRY-DSN`), which it runs without.
 - repo-agent: app + infra on AWS. `cd-publish` attaches `repoagent.zip` to the
   release and deploys it to Lambda. Its secrets are in Parameter Store, set
   with `make secrets`.

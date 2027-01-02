@@ -245,7 +245,8 @@ matter between them):
    career that includes the R2 token's two halves, and a **new**
    drill key generated straight into the vault (`make secrets` prints the
    command); the old drill key isn't needed, since the owner's key decrypts
-   every copy.
+   every copy. career's errors go to Sentry once its Sentry project's DSN is in
+   `SENTRY-DSN`.
 3. Restore data: career's blobs into its new storage
    account (from the copies taken before the move, or from R2), and
    market-agent's database into its new server.

@@ -236,6 +236,7 @@ flowchart LR
   jobs["scheduled jobs<br/>sync, insights, backup"] --> blob
   jobs -- "nightly, age-encrypted" --> r2[("Cloudflare R2<br/>jw-app-backups")]
   ca -. "logs" .-> law["shared Log Analytics"]
+  ca -. "errors only" .-> sentry["Sentry (EU)"]
 ```
 
 - career is the example. health and finances have the same shape on Cloud Run
@@ -534,7 +535,7 @@ flowchart LR
   with deploy events. gcp-observability reads them, and its scheduled
   workflows add costs, security findings and delivery. It uses nothing from
   Azure, so it works in an Azure outage.
-- **These three send their own errors, and their jobs', to Sentry**
+- **These three, and career on Azure, send their own errors and their jobs' to Sentry**
   ([the plan](plans/sentry.md)): types, stack frames and log templates, never
   an error's text. Claude reads them over Sentry's MCP server and Port shows the
   open issues. The apps work the same without it, and health's Azure standby
